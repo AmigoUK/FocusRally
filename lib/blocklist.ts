@@ -56,32 +56,46 @@ export interface RuleInput {
   canRedirect: boolean;
 }
 
+/** Extension path portion of a full nudge URL, e.g. '/nudge.html'. */
+function extensionPathOf(nudgeUrl: string): string {
+  try {
+    return new URL(nudgeUrl).pathname;
+  } catch {
+    return '/nudge.html';
+  }
+}
+
 /**
  * Build dynamic DNR rules for a session. `nudgeUrl` is the full extension URL of
  * nudge.html (e.g. chrome-extension://<id>/nudge.html). `startId` is the first rule id.
+ *
+ * `preserveTarget` (default true) redirects via `regexSubstitution` so the original URL
+ * rides along as `?target=…` for the nudge's "go anyway" button. Chrome may reject a
+ * regexSubstitution that yields a chrome-extension URL, so background.ts retries with
+ * `preserveTarget=false`, which uses the documented, always-supported `extensionPath`
+ * redirect (blocking + nudge still work, only the exact-URL return is dropped).
  */
 export function buildBlockingRules(
   inputs: RuleInput[],
   nudgeUrl: string,
   startId = 1,
+  preserveTarget = true,
 ): chrome.declarativeNetRequest.Rule[] {
+  const extensionPath = extensionPathOf(nudgeUrl);
   return inputs.map((input, i) => {
     const id = startId + i;
     if (input.canRedirect) {
       const esc = escapeForRegex(input.domain);
       // Group 1 captures the whole original URL so the nudge can offer to return to it.
       const regexFilter = `^(https?://([a-z0-9-]+\\.)*${esc}(:\\d+)?(/.*)?)$`;
+      const redirect: chrome.declarativeNetRequest.Redirect = preserveTarget
+        ? { regexSubstitution: `${nudgeUrl}?target=\\1` }
+        : { extensionPath };
       return {
         id,
         priority: 1,
-        action: {
-          type: 'redirect' as const,
-          redirect: { regexSubstitution: `${nudgeUrl}?target=\\1` },
-        },
-        condition: {
-          regexFilter,
-          resourceTypes: ['main_frame' as const],
-        },
+        action: { type: 'redirect' as const, redirect },
+        condition: { regexFilter, resourceTypes: ['main_frame' as const] },
       };
     }
     return {

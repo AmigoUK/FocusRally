@@ -191,19 +191,32 @@ async function setBlocking(active: boolean): Promise<void> {
   const removeRuleIds = existing.map((r) => r.id);
   let addRules: chrome.declarativeNetRequest.Rule[] = [];
 
-  if (active) {
-    const settings = await loadSettings();
-    const nudgeUrl = chrome.runtime.getURL('/nudge.html');
-    const inputs = await Promise.all(
-      settings.blocklist.map(async (domain) => ({
-        domain,
-        canRedirect: await hasHostAccess(domain),
-      })),
-    );
-    addRules = buildBlockingRules(inputs, nudgeUrl, 1);
+  if (!active) {
+    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
+    return;
   }
 
-  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
+  const settings = await loadSettings();
+  const nudgeUrl = chrome.runtime.getURL('/nudge.html');
+  const inputs = await Promise.all(
+    settings.blocklist.map(async (domain) => ({
+      domain,
+      canRedirect: await hasHostAccess(domain),
+    })),
+  );
+
+  // Prefer the redirect that preserves the original URL; if Chrome rejects a
+  // regexSubstitution pointing at a chrome-extension URL, fall back to the documented
+  // extensionPath redirect so blocking + the nudge screen still work.
+  try {
+    addRules = buildBlockingRules(inputs, nudgeUrl, 1, true);
+    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
+  } catch (error) {
+    console.warn('[FocusRally] regexSubstitution redirect rejected, using extensionPath', error);
+    addRules = buildBlockingRules(inputs, nudgeUrl, 1, false);
+    const stillPresent = (await chrome.declarativeNetRequest.getDynamicRules()).map((r) => r.id);
+    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: stillPresent, addRules });
+  }
 }
 
 async function hasHostAccess(domain: string): Promise<boolean> {

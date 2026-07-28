@@ -49,6 +49,19 @@ describe('buildBlockingRules', () => {
     expect(rule.condition.requestDomains).toEqual(['reddit.com']);
   });
 
+  it('falls back to an extensionPath redirect when preserveTarget is false', () => {
+    const [rule] = buildBlockingRules(
+      [{ domain: 'facebook.com', canRedirect: true }],
+      NUDGE,
+      1,
+      false,
+    );
+    expect(rule.action.type).toBe('redirect');
+    expect(rule.action.redirect?.extensionPath).toBe('/nudge.html');
+    expect(rule.action.redirect?.regexSubstitution).toBeUndefined();
+    expect(rule.condition.regexFilter).toContain('facebook\\.com');
+  });
+
   it('assigns sequential ids from startId', () => {
     const rules = buildBlockingRules(
       [
