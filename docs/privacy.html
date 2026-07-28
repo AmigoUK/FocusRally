@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FocusRally — Privacy Policy</title>
+    <style>
+      body {
+        max-width: 720px;
+        margin: 40px auto;
+        padding: 0 20px;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        line-height: 1.6;
+        color: #1e293b;
+      }
+      h1 {
+        font-size: 26px;
+      }
+      h2 {
+        font-size: 18px;
+        margin-top: 28px;
+      }
+      code {
+        background: #f1f5f9;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .lead {
+        font-size: 18px;
+        font-weight: 600;
+      }
+      footer {
+        margin-top: 40px;
+        font-size: 13px;
+        color: #64748b;
+      }
+      a {
+        color: #2563eb;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>FocusRally — Privacy Policy</h1>
+    <p><em>Last updated: 2026-07-28</em></p>
+
+    <p class="lead">
+      FocusRally does not collect, transmit, or sell any of your data. Nothing leaves your browser.
+    </p>
+
+    <h2>What FocusRally stores</h2>
+    <p>Everything FocusRally needs lives in your browser's local extension storage (<code>chrome.storage</code>):</p>
+    <ul>
+      <li><strong>Settings</strong> — your Pomodoro lengths and your blocklist (the sites you chose to block during a focus session).</li>
+      <li><strong>Session history &amp; streak</strong> — a local count of completed focus sessions per day, used to draw your weekly chart and daily streak.</li>
+      <li><strong>Current timer state</strong> — ephemeral, cleared when the timer ends.</li>
+    </ul>
+
+    <h2>What FocusRally never does</h2>
+    <ul>
+      <li>It <strong>never records the pages you visit.</strong> When you open a blocked site during a session, FocusRally redirects that tab to a local reminder screen — it does not read, log, or transmit the site's address or content.</li>
+      <li>It <strong>never sends anything to a server.</strong> There is no backend, no analytics, no telemetry in this version.</li>
+      <li>It <strong>never shares data with your employer or anyone else.</strong></li>
+    </ul>
+
+    <h2>Permissions, and why</h2>
+    <ul>
+      <li><code>alarms</code> — to keep the timer accurate even when the browser suspends the extension.</li>
+      <li><code>storage</code> — to save your settings and local stats (above).</li>
+      <li><code>declarativeNetRequest</code> — to block distracting sites during a session. Chrome applies these rules itself; FocusRally never inspects the requests.</li>
+      <li><strong>Host access to the sites you block</strong> — required only to replace a blocked site with the reminder screen. FocusRally requests access to your curated blocklist, and asks per-site when you add a custom domain. It never uses this access to read page content.</li>
+    </ul>
+
+    <h2>Contact</h2>
+    <p>Questions? Email <a href="mailto:dev@attv.uk">dev@attv.uk</a>.</p>
+
+    <footer>
+      dev@attv.uk · Project &amp; Development: Tomasz &lsquo;Amigo&rsquo; Lewandowski ·
+      <a href="https://www.attv.uk">www.attv.uk</a>
+    </footer>
+  </body>
+</html>
