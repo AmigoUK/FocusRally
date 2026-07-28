@@ -1,0 +1,169 @@
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { AppVersion } from '@/components/AppVersion';
+import { useT } from '@/lib/i18n';
+import { sendToBackground, type BackgroundMessage } from '@/lib/messages';
+import type { SessionRecord, Settings, StreakState, TimerState } from '@/lib/types';
+import { formatMMSS, remainingSeconds } from '@/lib/timer';
+import { defaultSettings, loadHistory, loadSettings, loadStreak } from '@/lib/storage';
+import { defaultStreak, effectiveCurrent } from '@/lib/streak';
+import { totalAll, totalToday, weekStats } from '@/lib/stats';
+import { localDayKey } from '@/lib/dates';
+
+export function PopupApp() {
+  const { t, lang } = useT();
+  const [state, setState] = useState<TimerState | null>(null);
+  const [settings, setSettings] = useState<Settings>(defaultSettings());
+  const [history, setHistory] = useState<SessionRecord[]>([]);
+  const [streak, setStreak] = useState<StreakState>(defaultStreak());
+  const [now, setNow] = useState(Date.now());
+
+  async function refreshTimer() {
+    const { state } = await sendToBackground({ type: 'timer:query' });
+    setState(state);
+  }
+
+  async function refreshStats() {
+    setHistory(await loadHistory());
+    setStreak(await loadStreak());
+  }
+
+  async function send(type: BackgroundMessage['type']) {
+    const { state } = await sendToBackground({ type } as BackgroundMessage);
+    setState(state);
+    void refreshStats();
+  }
+
+  useEffect(() => {
+    void refreshTimer();
+    void refreshStats();
+    void loadSettings().then(setSettings);
+  }, []);
+
+  useEffect(() => {
+    const tick = setInterval(() => setNow(Date.now()), 250);
+    const poll = setInterval(() => void refreshTimer(), 1000);
+    return () => {
+      clearInterval(tick);
+      clearInterval(poll);
+    };
+  }, []);
+
+  const phase = state?.phase ?? 'idle';
+  const paused = state?.paused ?? false;
+  const isIdle = !state || phase === 'idle';
+
+  const seconds = state
+    ? remainingSeconds(state, now)
+    : settings.focusMinutes * 60;
+
+  const todayKey = localDayKey(new Date(now));
+  const week = useMemo(() => weekStats(history, todayKey), [history, todayKey]);
+  const maxCount = Math.max(1, ...week.map((d) => d.count));
+
+  return (
+    <div class="popup">
+      <div class="popup-header">
+        <h1>
+          {t('app.name')}
+          <AppVersion />
+        </h1>
+        <span class={`phase-pill ${phase}`}>{t(`phase.${phase}`)}</span>
+      </div>
+
+      <div class="timer-display">{formatMMSS(seconds)}</div>
+      <div class="timer-sub">
+        {isIdle ? t('popup.idleSub') : paused ? t('popup.pausedSub') : ' '}
+      </div>
+
+      <Controls isIdle={isIdle} paused={paused} phase={phase} t={t} send={send} />
+
+      <h2>{t('stats.week')}</h2>
+      <div class="week-chart">
+        {week.map((d) => {
+          const isToday = d.day === todayKey;
+          const heightPct = d.count === 0 ? 0 : Math.round((d.count / maxCount) * 100);
+          const label = new Intl.DateTimeFormat(lang, { weekday: 'narrow' }).format(
+            new Date(`${d.day}T12:00:00`),
+          );
+          return (
+            <div class="week-col" key={d.day} title={`${d.day}: ${d.count}`}>
+              <div
+                class={`week-bar ${d.count === 0 ? 'empty' : ''} ${isToday ? 'today' : ''}`}
+                style={{ height: d.count === 0 ? '3px' : `${Math.max(6, heightPct)}%` }}
+              />
+              <span class="week-label">{label}</span>
+            </div>
+          );
+        })}
+      </div>
+
+      <div class="stat-row">
+        <div class="stat">
+          <div class="stat-value">{totalToday(history, todayKey)}</div>
+          <div class="stat-label">{t('stats.today')}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">{effectiveCurrent(streak, todayKey)}</div>
+          <div class="stat-label">{t('stats.streak')}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">{totalAll(history)}</div>
+          <div class="stat-label">{t('stats.total')}</div>
+        </div>
+      </div>
+
+      <div class="popup-links">
+        <a onClick={() => chrome.tabs.create({ url: chrome.runtime.getURL('/options.html') })}>
+          {t('popup.settings')}
+        </a>
+      </div>
+    </div>
+  );
+}
+
+function Controls(props: {
+  isIdle: boolean;
+  paused: boolean;
+  phase: string;
+  t: (k: string) => string;
+  send: (type: BackgroundMessage['type']) => void;
+}) {
+  const { isIdle, paused, phase, t, send } = props;
+
+  if (isIdle) {
+    return (
+      <div class="timer-controls">
+        <button class="primary" onClick={() => send('session:start')}>
+          {t('popup.start')}
+        </button>
+      </div>
+    );
+  }
+
+  if (paused) {
+    return (
+      <div class="timer-controls">
+        <button class="primary" onClick={() => send('session:resume')}>
+          {phase === 'focus' ? t('popup.resume') : t('popup.startBreak')}
+        </button>
+        <button class="danger" onClick={() => send('session:stop')}>
+          {t('popup.stop')}
+        </button>
+      </div>
+    );
+  }
+
+  // Running.
+  return (
+    <div class="timer-controls">
+      {phase === 'focus' ? (
+        <button onClick={() => send('session:pause')}>{t('popup.pause')}</button>
+      ) : (
+        <button onClick={() => send('session:skip')}>{t('popup.skip')}</button>
+      )}
+      <button class="danger" onClick={() => send('session:stop')}>
+        {t('popup.stop')}
+      </button>
+    </div>
+  );
+}

@@ -1,0 +1,230 @@
+import { defineBackground } from 'wxt/utils/define-background';
+import type { BackgroundMessage, TimerSnapshot } from '@/lib/messages';
+import type { TimerState } from '@/lib/types';
+import {
+  createTimerState,
+  isExpired,
+  nextPhaseState,
+  pause,
+  phaseMinutes,
+  remainingMinutes,
+  resume,
+} from '@/lib/timer';
+import {
+  addSessionRecord,
+  loadSettings,
+  loadStreak,
+  loadTimer,
+  newId,
+  saveStreak,
+  saveTimer,
+} from '@/lib/storage';
+import { buildBlockingRules, toMatchPattern } from '@/lib/blocklist';
+import { recordCompletion } from '@/lib/streak';
+import { dayKeyFromEpoch } from '@/lib/dates';
+
+const PHASE_END_ALARM = 'phase-end';
+const BADGE_TICK_ALARM = 'badge-tick';
+
+const BADGE_COLORS: Record<string, string> = {
+  focus: '#f97316',
+  shortBreak: '#22c55e',
+  longBreak: '#22c55e',
+};
+
+export default defineBackground(() => {
+  // Open onboarding on first install.
+  chrome.runtime.onInstalled.addListener((details) => {
+    if (details.reason === 'install') {
+      void chrome.tabs.create({ url: chrome.runtime.getURL('/onboarding.html') });
+    }
+  });
+
+  chrome.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === PHASE_END_ALARM) void onPhaseEnd();
+    else if (alarm.name === BADGE_TICK_ALARM) void refreshBadge();
+  });
+
+  chrome.runtime.onMessage.addListener((message: BackgroundMessage, _sender, sendResponse) => {
+    handleMessage(message)
+      .then((state) => sendResponse({ state } satisfies TimerSnapshot))
+      .catch((error) => {
+        console.error('[FocusRally] message failed', error);
+        sendResponse({ state: null } satisfies TimerSnapshot);
+      });
+    return true; // async response
+  });
+
+  // On every service-worker start, catch up on any phase that ended while asleep.
+  void catchUp();
+});
+
+async function handleMessage(message: BackgroundMessage): Promise<TimerState | null> {
+  switch (message.type) {
+    case 'session:start':
+      return startFocus();
+    case 'session:pause':
+      return mutate((s) => (s ? pause(s, Date.now()) : s));
+    case 'session:resume':
+      return mutate((s) => (s ? resume(s, Date.now()) : s));
+    case 'session:stop':
+    case 'nudge:break':
+      return stopSession();
+    case 'session:skip':
+      return skipPhase();
+    case 'timer:query':
+      return loadTimer();
+  }
+}
+
+/** Apply a pure transform to the stored timer, then reconcile side effects. */
+async function mutate(fn: (s: TimerState | null) => TimerState | null): Promise<TimerState | null> {
+  const current = await loadTimer();
+  const next = fn(current);
+  await saveTimer(next);
+  await reconcile(next);
+  return next;
+}
+
+async function startFocus(): Promise<TimerState | null> {
+  const settings = await loadSettings();
+  const existing = await loadTimer();
+  const now = Date.now();
+  // Continue the pomodoro cycle if a session is already in progress; else start fresh.
+  const count = existing && existing.phase !== 'idle' ? existing.pomodoroCount : 0;
+  const state = createTimerState('focus', count, now, settings, existing?.sessionId ?? newId());
+  await saveTimer(state);
+  await reconcile(state);
+  return state;
+}
+
+async function stopSession(): Promise<null> {
+  await saveTimer(null);
+  await reconcile(null);
+  return null;
+}
+
+/** Jump to the next phase without recording the current one (it doesn't count). */
+async function skipPhase(): Promise<TimerState | null> {
+  const settings = await loadSettings();
+  const state = await loadTimer();
+  if (!state) return null;
+  const now = Date.now();
+  let next = nextPhaseState(state, settings, now, state.sessionId);
+  if (!settings.autoStartNext) next = pause(next, now); // present the next phase as ready
+  await saveTimer(next);
+  await reconcile(next);
+  return next;
+}
+
+async function onPhaseEnd(): Promise<void> {
+  const state = await loadTimer();
+  if (!state) return;
+  if (!isExpired(state, Date.now())) {
+    await reconcile(state); // fired early or state moved on — re-arm
+    return;
+  }
+  await completePhase(state);
+}
+
+/** Record a completed focus phase and advance. Called by the alarm and by catchUp(). */
+async function completePhase(state: TimerState): Promise<void> {
+  const settings = await loadSettings();
+  const now = Date.now();
+
+  if (state.phase === 'focus') {
+    await addSessionRecord({
+      id: newId(),
+      completedAt: state.endsAt,
+      durationMin: phaseMinutes('focus', settings),
+      phase: 'focus',
+      counted: true,
+    });
+    const streak = await loadStreak();
+    await saveStreak(recordCompletion(streak, dayKeyFromEpoch(state.endsAt)));
+  }
+
+  let next = nextPhaseState(state, settings, now, state.sessionId);
+  if (!settings.autoStartNext) next = pause(next, now);
+  await saveTimer(next);
+  await reconcile(next);
+}
+
+/** Process any phases that elapsed while the service worker was suspended. */
+async function catchUp(): Promise<void> {
+  let state = await loadTimer();
+  if (!state) {
+    await updateBadge(null);
+    return;
+  }
+  let guard = 0;
+  while (state && isExpired(state, Date.now()) && guard++ < 20) {
+    await completePhase(state);
+    state = await loadTimer();
+    if (state?.paused) break; // reached a "ready" phase awaiting the user
+  }
+  await reconcile(state);
+}
+
+/**
+ * Bring alarms, the blocker and the badge into line with the current timer state.
+ * Blocking is on only while a focus phase is actively running (not paused/ready).
+ */
+async function reconcile(state: TimerState | null): Promise<void> {
+  const running = !!state && !state.paused && state.phase !== 'idle';
+
+  await setBlocking(!!state && state.phase === 'focus' && !state.paused);
+
+  if (running && state) {
+    await chrome.alarms.create(PHASE_END_ALARM, { when: state.endsAt });
+    await chrome.alarms.create(BADGE_TICK_ALARM, { periodInMinutes: 1 });
+  } else {
+    await chrome.alarms.clear(PHASE_END_ALARM);
+    await chrome.alarms.clear(BADGE_TICK_ALARM);
+  }
+
+  await updateBadge(state);
+}
+
+async function setBlocking(active: boolean): Promise<void> {
+  const existing = await chrome.declarativeNetRequest.getDynamicRules();
+  const removeRuleIds = existing.map((r) => r.id);
+  let addRules: chrome.declarativeNetRequest.Rule[] = [];
+
+  if (active) {
+    const settings = await loadSettings();
+    const nudgeUrl = chrome.runtime.getURL('/nudge.html');
+    const inputs = await Promise.all(
+      settings.blocklist.map(async (domain) => ({
+        domain,
+        canRedirect: await hasHostAccess(domain),
+      })),
+    );
+    addRules = buildBlockingRules(inputs, nudgeUrl, 1);
+  }
+
+  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
+}
+
+async function hasHostAccess(domain: string): Promise<boolean> {
+  try {
+    return await chrome.permissions.contains({ origins: [toMatchPattern(domain)] });
+  } catch {
+    return false;
+  }
+}
+
+async function refreshBadge(): Promise<void> {
+  await updateBadge(await loadTimer());
+}
+
+async function updateBadge(state: TimerState | null): Promise<void> {
+  if (!state || state.phase === 'idle' || state.paused) {
+    await chrome.action.setBadgeText({ text: '' });
+    return;
+  }
+  const mins = remainingMinutes(state, Date.now());
+  await chrome.action.setBadgeText({ text: String(mins) });
+  await chrome.action.setBadgeBackgroundColor({ color: BADGE_COLORS[state.phase] ?? '#2563eb' });
+  await chrome.action.setBadgeTextColor?.({ color: '#ffffff' });
+}
