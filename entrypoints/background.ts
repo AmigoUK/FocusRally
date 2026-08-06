@@ -92,8 +92,14 @@ async function handleMessage(message: BackgroundMessage): Promise<TimerState | n
   }
 }
 
-/** "Break & go anyway": tally the escape, then stop so the session doesn't count. */
-async function escapeAndStop(): Promise<null> {
+/**
+ * "Break & go anyway": tally the escape, then stop so the session doesn't count.
+ * The nudge page's state can be stale (left open past the phase end), so only a
+ * live, unexpired focus phase counts as an escape — anything else is a no-op.
+ */
+async function escapeAndStop(): Promise<TimerState | null> {
+  const state = await loadTimer();
+  if (!state || state.phase !== 'focus' || isExpired(state, Date.now())) return state;
   const escapes = await loadEscapes();
   await saveEscapes(recordEscape(escapes, dayKeyFromEpoch(Date.now())));
   return stopSession();

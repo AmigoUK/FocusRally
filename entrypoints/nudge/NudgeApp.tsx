@@ -49,16 +49,17 @@ export function NudgeApp() {
     return () => clearInterval(tick);
   }, []);
 
-  // The self-chosen escape delay: count down, then let the user through.
+  // The self-chosen escape delay: count down, then let the user through —
+  // unless the impulse got parked in the meantime.
   useEffect(() => {
-    if (countdown === null) return;
+    if (countdown === null || parked) return;
     if (countdown <= 0) {
       void breakAndGo();
       return;
     }
     const id = window.setTimeout(() => setCountdown(countdown - 1), 1000);
     return () => window.clearTimeout(id);
-  }, [countdown]);
+  }, [countdown, parked]);
 
   const focusing = !!state && state.phase === 'focus' && !state.paused;
 
@@ -76,6 +77,7 @@ export function NudgeApp() {
   /** One tap: name the impulse, park it for the break, return to work. */
   async function park(reason: ParkReason) {
     setParked(true);
+    setCountdown(null); // parking wins over a pending escape countdown
     await sendToBackground({ type: 'nudge:park', reason, targetUrl: target ?? undefined });
     window.setTimeout(backToWork, 900);
   }
