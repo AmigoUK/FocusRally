@@ -16,6 +16,9 @@
   "popup.pausedSub": "Paused",
   "popup.settings": "Settings",
 
+  "popup.parkedTitle": "Parked temptations",
+  "popup.parkedAgo": "{m} min ago",
+
   "stats.week": "This week",
   "stats.today": "Today",
   "stats.streak": "Streak",

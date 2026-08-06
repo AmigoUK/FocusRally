@@ -2,12 +2,35 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { AppVersion } from '@/components/AppVersion';
 import { useT } from '@/lib/i18n';
 import { sendToBackground, type BackgroundMessage } from '@/lib/messages';
-import type { SessionRecord, Settings, StreakState, TimerState } from '@/lib/types';
+import type {
+  ParkedTemptation,
+  SessionRecord,
+  Settings,
+  StreakState,
+  TimerState,
+} from '@/lib/types';
 import { formatMMSS, remainingSeconds } from '@/lib/timer';
-import { defaultSettings, loadHistory, loadSettings, loadStreak } from '@/lib/storage';
+import {
+  defaultSettings,
+  loadHistory,
+  loadParked,
+  loadSettings,
+  loadStreak,
+  saveParked,
+} from '@/lib/storage';
 import { defaultStreak, effectiveCurrent } from '@/lib/streak';
+import { expireOld, minutesParked, unpark } from '@/lib/parking';
 import { totalAll, totalToday, weekStats } from '@/lib/stats';
 import { localDayKey } from '@/lib/dates';
+
+/** Bare hostname for display, or '' when the URL is unparsable. */
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
 
 export function PopupApp() {
   const { t, lang } = useT();
@@ -15,6 +38,7 @@ export function PopupApp() {
   const [settings, setSettings] = useState<Settings>(defaultSettings());
   const [history, setHistory] = useState<SessionRecord[]>([]);
   const [streak, setStreak] = useState<StreakState>(defaultStreak());
+  const [parked, setParked] = useState<ParkedTemptation[]>([]);
   const [now, setNow] = useState(Date.now());
 
   async function refreshTimer() {
@@ -25,6 +49,19 @@ export function PopupApp() {
   async function refreshStats() {
     setHistory(await loadHistory());
     setStreak(await loadStreak());
+    setParked(expireOld(await loadParked(), Date.now()));
+  }
+
+  async function dismissParked(id: string) {
+    const next = unpark(parked, id);
+    setParked(next);
+    await saveParked(next);
+  }
+
+  /** Visit a parked temptation from the break playlist, then clear it. */
+  async function openParked(p: ParkedTemptation) {
+    if (p.targetUrl) void chrome.tabs.create({ url: p.targetUrl });
+    await dismissParked(p.id);
   }
 
   async function send(type: BackgroundMessage['type']) {
@@ -76,6 +113,28 @@ export function PopupApp() {
       </div>
 
       <Controls isIdle={isIdle} paused={paused} phase={phase} t={t} send={send} />
+
+      {(phase === 'shortBreak' || phase === 'longBreak') && parked.length > 0 && (
+        <>
+          <h2>{t('popup.parkedTitle')}</h2>
+          <ul class="parked-list">
+            {parked.map((p) => (
+              <li key={p.id} class="parked-item">
+                <button class="parked-open" onClick={() => void openParked(p)}>
+                  <span class="parked-reason">{t(`nudge.reason.${p.reason}`)}</span>
+                  {p.targetUrl && <span class="parked-host">{hostOf(p.targetUrl)}</span>}
+                  <span class="parked-ago">
+                    {t('popup.parkedAgo', { m: minutesParked(p, now) })}
+                  </span>
+                </button>
+                <button class="parked-dismiss" onClick={() => void dismissParked(p.id)}>
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       <h2>{t('stats.week')}</h2>
       <div class="week-chart">

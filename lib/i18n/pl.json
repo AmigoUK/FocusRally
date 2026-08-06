@@ -16,6 +16,9 @@
   "popup.pausedSub": "Wstrzymano",
   "popup.settings": "Ustawienia",
 
+  "popup.parkedTitle": "Zaparkowane pokusy",
+  "popup.parkedAgo": "{m} min temu",
+
   "stats.week": "Ten tydzień",
   "stats.today": "Dziś",
   "stats.streak": "Passa",

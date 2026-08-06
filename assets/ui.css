@@ -333,6 +333,60 @@ label {
   color: var(--muted);
 }
 
+/* Parked temptations, shown only during a break. */
+.parked-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.parked-item {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.parked-open {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  text-align: left;
+  min-width: 0;
+}
+
+.parked-reason {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.parked-host {
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.parked-ago {
+  color: var(--faint);
+  font-size: 11px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.parked-dismiss {
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  color: var(--faint);
+}
+
+.parked-dismiss:hover {
+  color: var(--danger);
+}
+
 /* ---- Options / shared page shell ---- */
 
 .page {
