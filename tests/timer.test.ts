@@ -129,6 +129,13 @@ describe('presence', () => {
     expect(meetsPresence(s, settings, s.endsAt)).toBe(true);
   });
 
+  it('judges against the phase length it was created with, not current settings', () => {
+    let s = createTimerState('focus', 0, 0, strict, 'id'); // planned for 25 min
+    s = presenceStop(s, 15 * MIN); // 15/25 ≥ 50%
+    const longerNow: Settings = { ...strict, focusMinutes: 50 };
+    expect(meetsPresence(s, longerNow, s.endsAt)).toBe(true); // 15/50 would fail
+  });
+
   it('meetsPresence enforces the generous threshold when opted in', () => {
     const full = createTimerState('focus', 0, 0, strict, 'id');
     expect(meetsPresence(full, strict, full.endsAt)).toBe(true); // present throughout

@@ -15,6 +15,8 @@ export interface TimerState {
   paused: boolean;
   /** epoch ms of pause, when paused */
   pausedAt?: number;
+  /** planned phase length in ms, frozen at creation so later settings edits can't skew the presence bar */
+  plannedMs?: number;
   /** ms of confirmed active presence folded in so far (opt-in presence tracking) */
   presenceMs?: number;
   /** epoch ms when the current credited-active stretch began; unset while idle/paused */

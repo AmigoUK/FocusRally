@@ -206,6 +206,23 @@ async function completePhase(state: TimerState): Promise<void> {
   if (!settings.autoStartNext) next = pause(next, now);
   await saveTimer(next);
   await reconcile(next);
+  // An auto-started phase begins presence-credited, but nobody may be there —
+  // and with the system state unchanged, no idle event will ever fire to say so.
+  await syncPresence();
+}
+
+/**
+ * Reconcile presence with the *current* idle state for a running focus phase.
+ * Needed after auto-started transitions and SW restarts, where
+ * chrome.idle.onStateChanged stays silent because nothing changed.
+ */
+async function syncPresence(): Promise<void> {
+  const settings = await loadSettings();
+  if (!settings.presenceOptIn) return;
+  const state = await loadTimer();
+  if (!state || state.phase !== 'focus' || state.paused) return;
+  const idleNow = await chrome.idle.queryState(60);
+  if (idleNow !== 'active') await onIdleState(idleNow);
 }
 
 /** Process any phases that elapsed while the service worker was suspended. */
@@ -222,6 +239,7 @@ async function catchUp(): Promise<void> {
     if (state?.paused) break; // reached a "ready" phase awaiting the user
   }
   await reconcile(state);
+  await syncPresence();
 }
 
 /**

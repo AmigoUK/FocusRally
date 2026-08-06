@@ -21,7 +21,7 @@ import {
 import { defaultStreak, effectiveCurrent, freezesRemaining, hasLapsed } from '@/lib/streak';
 import { expireOld, minutesParked, unpark } from '@/lib/parking';
 import { totalAll, totalToday, weekStats } from '@/lib/stats';
-import { localDayKey } from '@/lib/dates';
+import { dayKeyFromEpoch, localDayKey } from '@/lib/dates';
 import { CARD_HEIGHT, CARD_WIDTH, cardModel, renderCard } from '@/lib/card';
 
 /** Bare hostname for display, or '' when the URL is unparsable. */
@@ -151,6 +151,14 @@ export function PopupApp() {
       </div>
 
       <Controls isIdle={isIdle} paused={paused} phase={phase} t={t} send={send} />
+
+      {history[0] &&
+        !history[0].counted &&
+        dayKeyFromEpoch(history[0].completedAt) === todayKey && (
+          <p class="hint" style={{ textAlign: 'center' }}>
+            {t('popup.notCounted')}
+          </p>
+        )}
 
       {(phase === 'shortBreak' || phase === 'longBreak') && parked.length > 0 && (
         <>

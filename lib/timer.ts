@@ -24,11 +24,13 @@ export function createTimerState(
   settings: Settings,
   sessionId: string,
 ): TimerState {
+  const plannedMs = phaseMinutes(phase, settings) * MIN_MS;
   return {
     sessionId,
     phase,
     startedAt: now,
-    endsAt: now + phaseMinutes(phase, settings) * MIN_MS,
+    endsAt: now + plannedMs,
+    plannedMs,
     pomodoroCount,
     paused: false,
     // A fresh phase starts credited as present — the user just acted.
@@ -137,7 +139,8 @@ export function presenceMsAt(state: TimerState, at: number): number {
  */
 export function meetsPresence(state: TimerState, settings: Settings, at: number): boolean {
   if (!settings.presenceOptIn) return true;
-  const duration = phaseMinutes(state.phase, settings) * MIN_MS;
+  // Judge against the length this phase was created with, not today's settings.
+  const duration = state.plannedMs ?? phaseMinutes(state.phase, settings) * MIN_MS;
   if (duration <= 0) return true;
   return presenceMsAt(state, at) / duration >= PRESENCE_THRESHOLD;
 }

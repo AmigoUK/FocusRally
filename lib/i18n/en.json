@@ -8,6 +8,7 @@
 
   "popup.idleSub": "Block distractions and get in the zone.",
   "popup.freshStart": "Fresh start: today is day 1 — one session brings the streak back.",
+  "popup.notCounted": "Last session wasn't counted — active presence covered less than half of it.",
   "popup.start": "Start focus",
   "popup.startBreak": "Start break",
   "popup.pause": "Pause",
@@ -65,7 +66,7 @@
   "options.escapeDelay": "Escape-hatch delay (seconds, 0 = off)",
   "options.escapeDelayHint": "Your own commitment device: the 'go anyway' button waits this long, growing with every escape that day.",
   "options.presence": "Honest sessions: count a pomodoro only with real presence",
-  "options.presenceHint": "Locking the screen pauses the timer, and a session counts only if you were active for at least half of it. The bar is deliberately generous — reading and thinking are fine.",
+  "options.presenceHint": "Locking the screen pauses the timer. Presence credit stops after about a minute without mouse or keyboard input and returns when you're back; a session counts when credit covers at least half of it.",
   "options.blocklist": "Blocklist",
   "options.blocklistHint": "These sites are blocked only during a focus session.",
   "options.addDomain": "Add",
