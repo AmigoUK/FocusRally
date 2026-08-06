@@ -55,6 +55,8 @@
   "options.autoStart": "Automatically start the next phase",
   "options.escapeDelay": "Escape-hatch delay (seconds, 0 = off)",
   "options.escapeDelayHint": "Your own commitment device: the 'go anyway' button waits this long, growing with every escape that day.",
+  "options.presence": "Honest sessions: count a pomodoro only with real presence",
+  "options.presenceHint": "Locking the screen pauses the timer, and a session counts only if you were active for at least half of it. The bar is deliberately generous — reading and thinking are fine.",
   "options.blocklist": "Blocklist",
   "options.blocklistHint": "These sites are blocked only during a focus session.",
   "options.addDomain": "Add",

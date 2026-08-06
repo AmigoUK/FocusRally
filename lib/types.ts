@@ -60,7 +60,7 @@ export interface SessionRecord {
   durationMin: number;
   /** always 'focus' in Phase 1 (breaks are not recorded) */
   phase: 'focus';
-  /** whether this session counts toward stats/streak (always true in Phase 1) */
+  /** whether this session counts toward stats/streak (false when the opt-in presence bar wasn't met) */
   counted: boolean;
 }
 

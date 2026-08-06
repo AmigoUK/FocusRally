@@ -24,7 +24,9 @@ export default defineConfig({
     // Deliberately minimal. `redirect` (the nudge screen) needs host access to the
     // blocked site, so those origins live in host_permissions below; we never read
     // their content — we only swap the page for a reminder.
-    permissions: ['alarms', 'storage', 'declarativeNetRequest'],
+    // `idle` powers the opt-in "honest sessions" presence check — it exposes
+    // only active/idle/locked, never content or URLs.
+    permissions: ['alarms', 'storage', 'declarativeNetRequest', 'idle'],
     host_permissions: DEFAULT_BLOCK_ORIGINS,
     // Requested per-domain at runtime when the user adds a custom site to block.
     optional_host_permissions: ['<all_urls>'],

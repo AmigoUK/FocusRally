@@ -4,9 +4,12 @@ import type { TimerState } from '@/lib/types';
 import {
   createTimerState,
   isExpired,
+  meetsPresence,
   nextPhaseState,
   pause,
   phaseMinutes,
+  presenceStart,
+  presenceStop,
   remainingMinutes,
   resume,
 } from '@/lib/timer';
@@ -50,6 +53,10 @@ export default defineBackground(() => {
     else if (alarm.name === BADGE_TICK_ALARM) void refreshBadge();
   });
 
+  // Opt-in presence tracking; the listener itself checks the setting per event.
+  chrome.idle.setDetectionInterval(60);
+  chrome.idle.onStateChanged.addListener((idleState) => void onIdleState(idleState));
+
   chrome.runtime.onMessage.addListener((message: BackgroundMessage, _sender, sendResponse) => {
     handleMessage(message)
       .then((state) => sendResponse({ state } satisfies TimerSnapshot))
@@ -90,6 +97,28 @@ async function escapeAndStop(): Promise<null> {
   const escapes = await loadEscapes();
   await saveEscapes(recordEscape(escapes, dayKeyFromEpoch(Date.now())));
   return stopSession();
+}
+
+/**
+ * Presence, when opted in: a lock auto-pauses the focus phase (activity resumes
+ * it); plain idleness only stops presence credit — it is not proof of absence.
+ */
+async function onIdleState(idleState: 'active' | 'idle' | 'locked'): Promise<void> {
+  const settings = await loadSettings();
+  if (!settings.presenceOptIn) return;
+  const now = Date.now();
+  await mutate((s) => {
+    if (!s || s.phase !== 'focus') return s;
+    if (idleState === 'locked') {
+      return s.paused ? s : { ...pause(s, now), autoPaused: true };
+    }
+    if (idleState === 'idle') {
+      return s.paused ? s : presenceStop(s, now);
+    }
+    // active again
+    if (s.paused) return s.autoPaused ? resume(s, now) : s;
+    return presenceStart(s, now);
+  });
 }
 
 /** Park the temptation for the break; the session keeps running untouched. */
@@ -159,15 +188,18 @@ async function completePhase(state: TimerState): Promise<void> {
   const now = Date.now();
 
   if (state.phase === 'focus') {
+    const counted = meetsPresence(state, settings, state.endsAt);
     await addSessionRecord({
       id: newId(),
       completedAt: state.endsAt,
       durationMin: phaseMinutes('focus', settings),
       phase: 'focus',
-      counted: true,
+      counted,
     });
-    const streak = await loadStreak();
-    await saveStreak(recordCompletion(streak, dayKeyFromEpoch(state.endsAt)));
+    if (counted) {
+      const streak = await loadStreak();
+      await saveStreak(recordCompletion(streak, dayKeyFromEpoch(state.endsAt)));
+    }
   }
 
   let next = nextPhaseState(state, settings, now, state.sessionId);

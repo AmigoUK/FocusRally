@@ -143,6 +143,15 @@ export function OptionsApp() {
             }
           />
           <p class="hint">{t('options.escapeDelayHint')}</p>
+          <label class="toggle" style={{ marginTop: '12px' }}>
+            <input
+              type="checkbox"
+              checked={settings.presenceOptIn}
+              onChange={(e) => patch({ presenceOptIn: (e.target as HTMLInputElement).checked })}
+            />
+            {t('options.presence')}
+          </label>
+          <p class="hint">{t('options.presenceHint')}</p>
         </div>
 
         <div class="card">
