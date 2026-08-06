@@ -2,10 +2,10 @@ import { useEffect, useState } from 'preact/hooks';
 import { AppFooter } from '@/components/AppFooter';
 import { useT } from '@/lib/i18n';
 import { sendToBackground } from '@/lib/messages';
-import type { ParkReason, TimerState } from '@/lib/types';
+import type { ParkReason, Settings, TimerState } from '@/lib/types';
 import { formatMMSS, remainingSeconds } from '@/lib/timer';
-import { escapesToday, PARK_REASONS } from '@/lib/parking';
-import { loadEscapes } from '@/lib/storage';
+import { escapeDelayFor, escapesToday, PARK_REASONS } from '@/lib/parking';
+import { defaultSettings, loadEscapes, loadSettings } from '@/lib/storage';
 import { localDayKey } from '@/lib/dates';
 
 /**
@@ -34,6 +34,8 @@ export function NudgeApp() {
   const [loaded, setLoaded] = useState(false);
   const [parked, setParked] = useState(false);
   const [escapes, setEscapes] = useState(0);
+  const [settings, setSettings] = useState<Settings>(defaultSettings());
+  const [countdown, setCountdown] = useState<number | null>(null);
   const target = getTarget();
 
   useEffect(() => {
@@ -42,9 +44,21 @@ export function NudgeApp() {
       setLoaded(true);
     });
     void loadEscapes().then((c) => setEscapes(escapesToday(c, localDayKey(new Date()))));
+    void loadSettings().then(setSettings);
     const tick = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(tick);
   }, []);
+
+  // The self-chosen escape delay: count down, then let the user through.
+  useEffect(() => {
+    if (countdown === null) return;
+    if (countdown <= 0) {
+      void breakAndGo();
+      return;
+    }
+    const id = window.setTimeout(() => setCountdown(countdown - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [countdown]);
 
   const focusing = !!state && state.phase === 'focus' && !state.paused;
 
@@ -64,6 +78,13 @@ export function NudgeApp() {
     setParked(true);
     await sendToBackground({ type: 'nudge:park', reason, targetUrl: target ?? undefined });
     window.setTimeout(backToWork, 900);
+  }
+
+  /** "Go anyway" — instant unless the user configured an escalating delay. */
+  function requestEscape() {
+    const delay = escapeDelayFor(settings.escapeDelaySeconds, escapes);
+    if (delay <= 0) void breakAndGo();
+    else setCountdown(delay);
   }
 
   // Session already ended (or never focus) — don't hold the user hostage.
@@ -114,7 +135,11 @@ export function NudgeApp() {
         <button class="primary" onClick={backToWork}>
           {t('nudge.back')}
         </button>
-        <button onClick={breakAndGo}>{t('nudge.enter')}</button>
+        {countdown !== null ? (
+          <button disabled>{t('nudge.enterIn', { s: countdown })}</button>
+        ) : (
+          <button onClick={requestEscape}>{t('nudge.enter')}</button>
+        )}
         <span class="nudge-break">
           {t('nudge.enterNote')}
           {escapes > 0 ? ` ${t('nudge.escapeCount', { n: escapes + 1 })}` : ''}

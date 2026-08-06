@@ -27,6 +27,7 @@ export function defaultSettings(): Settings {
     longBreakMinutes: 15,
     longBreakEvery: 4,
     autoStartNext: false,
+    escapeDelaySeconds: 0,
     blocklist: [...DEFAULT_BLOCKLIST],
     plan: 'free',
   };

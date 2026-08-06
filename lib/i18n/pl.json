@@ -41,6 +41,7 @@
   "nudge.parkHint": "Jedno tapnięcie parkuje pokusę na przerwę — sesja trwa dalej.",
   "nudge.parked": "Zaparkowane na przerwę. Dobra robota!",
   "nudge.escapeCount": "To byłaby dziś ucieczka nr {n}.",
+  "nudge.enterIn": "Wejdź za {s} s",
 
   "options.title": "Ustawienia FocusRally",
   "options.timer": "Timer",
@@ -49,6 +50,8 @@
   "options.longLen": "Długa przerwa (minuty)",
   "options.longEvery": "Długa przerwa co N pomodoro",
   "options.autoStart": "Automatycznie startuj następną fazę",
+  "options.escapeDelay": "Zwłoka furtki awaryjnej (sekundy, 0 = wyłączona)",
+  "options.escapeDelayHint": "Twoje własne zobowiązanie: przycisk „wejdź mimo to\" każe czekać tyle sekund, a zwłoka rośnie z każdą ucieczką tego dnia.",
   "options.blocklist": "Lista blokad",
   "options.blocklistHint": "Te strony są blokowane tylko w trakcie sesji skupienia.",
   "options.addDomain": "Dodaj",

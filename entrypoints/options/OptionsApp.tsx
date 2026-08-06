@@ -132,6 +132,17 @@ export function OptionsApp() {
             />
             {t('options.autoStart')}
           </label>
+          <label>{t('options.escapeDelay')}</label>
+          <input
+            type="number"
+            min={0}
+            max={60}
+            value={settings.escapeDelaySeconds}
+            onChange={(e) =>
+              patch({ escapeDelaySeconds: num((e.target as HTMLInputElement).value, 0, 60, 0) })
+            }
+          />
+          <p class="hint">{t('options.escapeDelayHint')}</p>
         </div>
 
         <div class="card">

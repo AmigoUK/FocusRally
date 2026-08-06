@@ -52,3 +52,9 @@ export function recordEscape(counter: EscapeCounter, dayKey: string): EscapeCoun
 export function escapesToday(counter: EscapeCounter, dayKey: string): number {
   return counter.day === dayKey ? counter.count : 0;
 }
+
+/** Escape-hatch delay in seconds: base × (escapes today + 1), gently capped at 5× base. */
+export function escapeDelayFor(baseSeconds: number, escapesSoFar: number): number {
+  if (baseSeconds <= 0) return 0;
+  return Math.min(baseSeconds * (escapesSoFar + 1), baseSeconds * 5);
+}

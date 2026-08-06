@@ -25,6 +25,12 @@ export interface Settings {
   longBreakEvery: number;
   /** automatically start the next phase when one ends */
   autoStartNext: boolean;
+  /**
+   * Base seconds the "break & go anyway" hatch makes you wait, escalating with
+   * each same-day escape. 0 (the default) keeps the hatch instant — the delay is
+   * a self-chosen commitment device, never imposed.
+   */
+  escapeDelaySeconds: number;
   /** domains the user blocks during a focus session (bare hostnames, no scheme) */
   blocklist: string[];
   /** future-proofing for Phase 2 billing; unused in Phase 1 */

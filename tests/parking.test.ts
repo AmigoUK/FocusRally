@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   defaultEscapes,
+  escapeDelayFor,
   escapesToday,
   expireOld,
   minutesParked,
@@ -83,5 +84,21 @@ describe('escape counter', () => {
     const c = recordEscape(defaultEscapes(), '2026-08-06');
     expect(escapesToday(c, '2026-08-07')).toBe(0);
     expect(escapesToday(defaultEscapes(), '2026-08-06')).toBe(0);
+  });
+});
+
+describe('escapeDelayFor', () => {
+  it('is 0 when the feature is off', () => {
+    expect(escapeDelayFor(0, 3)).toBe(0);
+  });
+
+  it('escalates with each same-day escape', () => {
+    expect(escapeDelayFor(5, 0)).toBe(5);
+    expect(escapeDelayFor(5, 1)).toBe(10);
+    expect(escapeDelayFor(5, 2)).toBe(15);
+  });
+
+  it('caps at five times the base', () => {
+    expect(escapeDelayFor(5, 10)).toBe(25);
   });
 });

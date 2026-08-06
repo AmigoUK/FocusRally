@@ -41,6 +41,7 @@
   "nudge.parkHint": "One tap parks it for your break — the session keeps going.",
   "nudge.parked": "Parked for your break. Nice catch!",
   "nudge.escapeCount": "This would be escape #{n} today.",
+  "nudge.enterIn": "Continue in {s}s",
 
   "options.title": "FocusRally settings",
   "options.timer": "Timer",
@@ -49,6 +50,8 @@
   "options.longLen": "Long break (minutes)",
   "options.longEvery": "Long break every N pomodoros",
   "options.autoStart": "Automatically start the next phase",
+  "options.escapeDelay": "Escape-hatch delay (seconds, 0 = off)",
+  "options.escapeDelayHint": "Your own commitment device: the 'go anyway' button waits this long, growing with every escape that day.",
   "options.blocklist": "Blocklist",
   "options.blocklistHint": "These sites are blocked only during a focus session.",
   "options.addDomain": "Add",

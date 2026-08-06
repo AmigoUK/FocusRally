@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Phase 1 (solo MVP) scaffold: Pomodoro timer, distraction blocker with nudge
   screen, local stats and daily streak. Nothing leaves the browser.
+- Intention capture on the nudge screen: name the impulse with one tap
+  (boredom / stuck / anxious / habit / info) and park the temptation for the
+  break instead of breaking the session. Parked temptations show up in the
+  popup during breaks and expire after a day. All local.
+- Daily escape counter: "break & go anyway" now shows which escape of the day
+  this would be, and an optional, self-configured delay (off by default) makes
+  the hatch wait — escalating gently with every escape that day.
 
 ## [0.0.1] — 2026-07-28
 
