@@ -65,3 +65,23 @@ export interface DayStats {
   day: string;
   count: number;
 }
+
+/** Why the user reached for a distraction, named with one tap on the nudge screen. */
+export type ParkReason = 'bored' | 'stuck' | 'anxious' | 'habit' | 'info';
+
+/** A temptation parked on the nudge screen instead of breaking the session. */
+export interface ParkedTemptation {
+  id: string;
+  reason: ParkReason;
+  /** the blocked URL, when the nudge page knew it */
+  targetUrl?: string;
+  /** epoch ms when parked */
+  parkedAt: number;
+}
+
+/** Same-day tally of "break session & go anyway" escapes; resets when the day changes. */
+export interface EscapeCounter {
+  /** local day key YYYY-MM-DD, '' before the first escape */
+  day: string;
+  count: number;
+}
