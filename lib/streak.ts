@@ -72,3 +72,13 @@ export function effectiveCurrent(streak: StreakState, todayKey: string): number 
   const missed = gap - 1;
   return missed <= freezesRemaining(streak, todayKey) ? streak.current : 0;
 }
+
+/**
+ * True when a previously built streak has lapsed (missed days beyond the freeze
+ * budget) — the moment to offer a fresh start instead of a cold zero.
+ */
+export function hasLapsed(streak: StreakState, todayKey: string): boolean {
+  return (
+    streak.lastDay != null && streak.current > 0 && effectiveCurrent(streak, todayKey) === 0
+  );
+}

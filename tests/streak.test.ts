@@ -4,6 +4,7 @@ import {
   effectiveCurrent,
   FREEZES_PER_MONTH,
   freezesRemaining,
+  hasLapsed,
   recordCompletion,
 } from '../lib/streak';
 
@@ -89,5 +90,22 @@ describe('effectiveCurrent', () => {
 
   it('is 0 with no history', () => {
     expect(effectiveCurrent(defaultStreak(), '2026-07-10')).toBe(0);
+  });
+});
+
+describe('hasLapsed', () => {
+  it('is false with no history (nothing to restart)', () => {
+    expect(hasLapsed(defaultStreak(), '2026-07-10')).toBe(false);
+  });
+
+  it('is false while the streak is alive or freeze-covered', () => {
+    const s = recordCompletion(defaultStreak(), '2026-07-10');
+    expect(hasLapsed(s, '2026-07-11')).toBe(false);
+    expect(hasLapsed(s, '2026-07-12')).toBe(false); // bridged by a freeze
+  });
+
+  it('is true once the streak lapsed beyond the freeze budget', () => {
+    const s = recordCompletion(defaultStreak(), '2026-07-10');
+    expect(hasLapsed(s, '2026-07-20')).toBe(true);
   });
 });

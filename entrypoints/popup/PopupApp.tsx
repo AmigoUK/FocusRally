@@ -18,7 +18,7 @@ import {
   loadStreak,
   saveParked,
 } from '@/lib/storage';
-import { defaultStreak, effectiveCurrent, freezesRemaining } from '@/lib/streak';
+import { defaultStreak, effectiveCurrent, freezesRemaining, hasLapsed } from '@/lib/streak';
 import { expireOld, minutesParked, unpark } from '@/lib/parking';
 import { totalAll, totalToday, weekStats } from '@/lib/stats';
 import { localDayKey } from '@/lib/dates';
@@ -109,7 +109,13 @@ export function PopupApp() {
 
       <div class="timer-display">{formatMMSS(seconds)}</div>
       <div class="timer-sub">
-        {isIdle ? t('popup.idleSub') : paused ? t('popup.pausedSub') : ' '}
+        {isIdle
+          ? hasLapsed(streak, todayKey)
+            ? t('popup.freshStart')
+            : t('popup.idleSub')
+          : paused
+            ? t('popup.pausedSub')
+            : ' '}
       </div>
 
       <Controls isIdle={isIdle} paused={paused} phase={phase} t={t} send={send} />
