@@ -1,5 +1,5 @@
 import type { StreakState } from './types';
-import { diffDays } from './dates';
+import { addDays, diffDays } from './dates';
 
 export const FREEZES_PER_MONTH = 2;
 
@@ -42,7 +42,13 @@ export function recordCompletion(streak: StreakState, dayKey: string): StreakSta
       current = streak.current + 1;
     } else {
       const missed = gap - 1;
-      const available = FREEZES_PER_MONTH - freezesUsed;
+      // Bridging draws on the budget of the month the gap STARTED in, so a
+      // month rollover can't retroactively revive an already-broken streak.
+      const bridgeMonth = monthOf(addDays(streak.lastDay, 1));
+      const available =
+        streak.freezeMonth === bridgeMonth
+          ? FREEZES_PER_MONTH - streak.freezesUsed
+          : FREEZES_PER_MONTH;
       if (missed <= available) {
         freezesUsed += missed; // bridge the gap
         current = streak.current + 1;
@@ -70,7 +76,10 @@ export function effectiveCurrent(streak: StreakState, todayKey: string): number 
   const gap = diffDays(todayKey, streak.lastDay);
   if (gap <= 1) return streak.current; // today or yesterday → still alive
   const missed = gap - 1;
-  return missed <= freezesRemaining(streak, todayKey) ? streak.current : 0;
+  // Judge against the budget of the month the gap started in (see recordCompletion).
+  return missed <= freezesRemaining(streak, addDays(streak.lastDay, 1))
+    ? streak.current
+    : 0;
 }
 
 /**

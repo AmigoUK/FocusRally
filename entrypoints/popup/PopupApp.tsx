@@ -67,6 +67,13 @@ export function PopupApp() {
 
   const [cardUrl, setCardUrl] = useState<string | null>(null);
 
+  /** t() with plural category suffix (.one/.few/.many), falling back to the base key. */
+  function pluralT(key: string, n: number): string {
+    const cat = new Intl.PluralRules(lang).select(n);
+    const variant = t(`${key}.${cat}`);
+    return variant === `${key}.${cat}` ? t(key) : variant;
+  }
+
   /** Render the shareable week card fully on-device and preview it. */
   function makeCard() {
     const model = cardModel(history, streak, todayKey);
@@ -74,9 +81,9 @@ export function PopupApp() {
     const strings = {
       appName: t('app.name'),
       title: t('card.title'),
-      sessions: t('card.sessions'),
-      streakLabel: t('card.streakLabel'),
-      totalLabel: t('card.totalLabel'),
+      sessions: pluralT('card.sessions', model.weekTotal),
+      streakLabel: pluralT('card.streakLabel', model.streak),
+      totalLabel: pluralT('card.totalLabel', model.totalAll),
       milestone: t('card.milestone', { n: model.milestone ?? 0 }),
       dayLabels: model.week.map((d) => fmt.format(new Date(`${d.day}T12:00:00`))),
     };

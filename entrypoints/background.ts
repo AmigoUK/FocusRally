@@ -57,6 +57,11 @@ export default defineBackground(() => {
   chrome.idle.setDetectionInterval(60);
   chrome.idle.onStateChanged.addListener((idleState) => void onIdleState(idleState));
 
+  // Settings edits (e.g. toggling a path preset mid-session) re-project the blocker.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'sync' && changes['settings']) void loadTimer().then(reconcile);
+  });
+
   chrome.runtime.onMessage.addListener((message: BackgroundMessage, _sender, sendResponse) => {
     handleMessage(message)
       .then((state) => sendResponse({ state } satisfies TimerSnapshot))

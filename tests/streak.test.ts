@@ -109,3 +109,26 @@ describe('hasLapsed', () => {
     expect(hasLapsed(s, '2026-07-20')).toBe(true);
   });
 });
+
+describe('month rollover on an exhausted budget', () => {
+  // Freezes already spent in July; the streak lapsed before the month ended.
+  const exhausted = {
+    current: 5,
+    best: 5,
+    lastDay: '2026-07-29',
+    freezeMonth: '2026-07',
+    freezesUsed: FREEZES_PER_MONTH,
+  };
+
+  it('does not resurrect a lapsed streak when the month rolls over', () => {
+    expect(effectiveCurrent(exhausted, '2026-07-31')).toBe(0); // lapsed in July
+    expect(effectiveCurrent(exhausted, '2026-08-01')).toBe(0); // stays lapsed in August
+    expect(hasLapsed(exhausted, '2026-08-01')).toBe(true);
+  });
+
+  it("bridging across the boundary draws on the lapsed month's budget", () => {
+    const next = recordCompletion(exhausted, '2026-08-01'); // missed Jul 30-31, July budget empty
+    expect(next.current).toBe(1); // broke — August freezes don't apply retroactively
+    expect(next.best).toBe(5);
+  });
+});

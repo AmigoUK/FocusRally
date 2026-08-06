@@ -29,6 +29,10 @@ the moment your break begins.
 - **alarms** — accurate countdown across service-worker suspension.
 - **storage** — save settings and local stats on-device.
 - **declarativeNetRequest** — block distracting sites during a focus session.
+- **idle** — powers the optional "honest sessions" presence check (off by
+  default). Chrome reports only active/idle/locked — never content or URLs —
+  used to auto-pause a locked-screen session and withhold streak credit while
+  away.
 - **host access (curated blocklist + optional per-site)** — required only to redirect a
   blocked site to the local reminder screen. FocusRally never reads page content and
   sends nothing anywhere.

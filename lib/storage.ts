@@ -36,17 +36,26 @@ export function defaultSettings(): Settings {
 
 export async function loadSettings(): Promise<Settings> {
   const stored = await chrome.storage.sync.get(SETTINGS_KEY);
-  const settings = stored[SETTINGS_KEY] as Partial<Settings> | undefined;
-  if (!settings) return defaultSettings();
+  const raw = stored[SETTINGS_KEY] as (Partial<Settings> & { blockEntries?: unknown }) | undefined;
+  if (!raw) return defaultSettings();
+  const { blockEntries, ...settings } = raw;
   // Deep-merge over defaults so fields added in later versions are forward-compatible.
   const merged = { ...defaultSettings(), ...settings };
-  // Accepts the legacy string[] blocklist shape from pre-path-rules installs.
-  merged.blocklist = migrateBlocklist(merged.blocklist);
+  // Prefer the structured entries; fall back to the legacy string[] shape.
+  merged.blocklist = migrateBlocklist(blockEntries ?? merged.blocklist);
   return merged;
 }
 
 export async function saveSettings(settings: Settings): Promise<void> {
-  await chrome.storage.sync.set({ [SETTINGS_KEY]: settings });
+  // chrome.storage.sync is shared with other devices that may run an older
+  // version expecting a string[] blocklist — keep that shape under the legacy
+  // key and store the structured entries alongside it.
+  const payload = {
+    ...settings,
+    blocklist: settings.blocklist.map((e) => e.domain),
+    blockEntries: settings.blocklist,
+  };
+  await chrome.storage.sync.set({ [SETTINGS_KEY]: payload });
 }
 
 export async function loadHistory(): Promise<SessionRecord[]> {

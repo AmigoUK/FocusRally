@@ -26,8 +26,10 @@
 
   "card.title": "My week in focus",
   "card.sessions": "focus sessions this week",
+  "card.sessions.one": "focus session this week",
   "card.streakLabel": "day streak",
   "card.totalLabel": "sessions all-time",
+  "card.totalLabel.one": "session all-time",
   "card.milestone": "{n}-day milestone!",
 
   "stats.week": "This week",
@@ -73,7 +75,7 @@
   "options.addPlaceholder": "e.g. news.ycombinator.com",
   "options.customPermNote": "Custom sites ask for one-time access so we can show the reminder screen. Decline and we'll simply block them instead.",
   "options.scalpel": "Path scalpel",
-  "options.scalpelHint": "Block just the distracting surfaces instead of the whole site — work gets through.",
+  "options.scalpelHint": "Block just the distracting surfaces instead of the whole site — work gets through. Rules apply when a page loads; in-app navigation on single-page sites can slip past them until the next full load.",
   "preset.youtube-work": "YouTube: let videos (/watch) and search through; block the homepage and Shorts",
   "preset.x-home": "X: block only the feed (/home) and Explore — profiles stay reachable",
   "preset.twitter-home": "Twitter: block only the feed (/home) and Explore — profiles stay reachable",
