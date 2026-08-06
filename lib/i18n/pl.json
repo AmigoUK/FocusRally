@@ -22,6 +22,8 @@
   "stats.week": "Ten tydzień",
   "stats.today": "Dziś",
   "stats.streak": "Passa",
+  "stats.freezes": "Zamrożenia",
+  "stats.freezesHint": "Zamrożenia na ten miesiąc — każde ratuje passę za jeden opuszczony dzień.",
   "stats.total": "Razem",
 
   "nudge.title": "Zablokowane w trakcie skupienia",

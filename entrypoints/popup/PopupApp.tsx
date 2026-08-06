@@ -18,7 +18,7 @@ import {
   loadStreak,
   saveParked,
 } from '@/lib/storage';
-import { defaultStreak, effectiveCurrent } from '@/lib/streak';
+import { defaultStreak, effectiveCurrent, freezesRemaining } from '@/lib/streak';
 import { expireOld, minutesParked, unpark } from '@/lib/parking';
 import { totalAll, totalToday, weekStats } from '@/lib/stats';
 import { localDayKey } from '@/lib/dates';
@@ -164,6 +164,10 @@ export function PopupApp() {
         <div class="stat">
           <div class="stat-value">{effectiveCurrent(streak, todayKey)}</div>
           <div class="stat-label">{t('stats.streak')}</div>
+        </div>
+        <div class="stat" title={t('stats.freezesHint')}>
+          <div class="stat-value">❄️ {freezesRemaining(streak, todayKey)}</div>
+          <div class="stat-label">{t('stats.freezes')}</div>
         </div>
         <div class="stat">
           <div class="stat-value">{totalAll(history)}</div>

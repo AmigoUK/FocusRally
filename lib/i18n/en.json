@@ -22,6 +22,8 @@
   "stats.week": "This week",
   "stats.today": "Today",
   "stats.streak": "Streak",
+  "stats.freezes": "Freezes",
+  "stats.freezesHint": "Freezes left this month — each one bridges a missed day so your streak survives.",
   "stats.total": "Total",
 
   "nudge.title": "Blocked while you focus",
