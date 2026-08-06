@@ -2,8 +2,11 @@ import { useEffect, useState } from 'preact/hooks';
 import { AppFooter } from '@/components/AppFooter';
 import { useT } from '@/lib/i18n';
 import { sendToBackground } from '@/lib/messages';
-import type { TimerState } from '@/lib/types';
+import type { ParkReason, TimerState } from '@/lib/types';
 import { formatMMSS, remainingSeconds } from '@/lib/timer';
+import { escapesToday, PARK_REASONS } from '@/lib/parking';
+import { loadEscapes } from '@/lib/storage';
+import { localDayKey } from '@/lib/dates';
 
 /**
  * The blocked-site interstitial. The blocker redirects here via a DNR rule that
@@ -29,6 +32,8 @@ export function NudgeApp() {
   const [state, setState] = useState<TimerState | null>(null);
   const [now, setNow] = useState(Date.now());
   const [loaded, setLoaded] = useState(false);
+  const [parked, setParked] = useState(false);
+  const [escapes, setEscapes] = useState(0);
   const target = getTarget();
 
   useEffect(() => {
@@ -36,6 +41,7 @@ export function NudgeApp() {
       setState(state);
       setLoaded(true);
     });
+    void loadEscapes().then((c) => setEscapes(escapesToday(c, localDayKey(new Date()))));
     const tick = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(tick);
   }, []);
@@ -51,6 +57,13 @@ export function NudgeApp() {
     await sendToBackground({ type: 'nudge:break' });
     if (target) location.href = target;
     else backToWork();
+  }
+
+  /** One tap: name the impulse, park it for the break, return to work. */
+  async function park(reason: ParkReason) {
+    setParked(true);
+    await sendToBackground({ type: 'nudge:park', reason, targetUrl: target ?? undefined });
+    window.setTimeout(backToWork, 900);
   }
 
   // Session already ended (or never focus) — don't hold the user hostage.
@@ -80,12 +93,32 @@ export function NudgeApp() {
         {state ? formatMMSS(remainingSeconds(state, now)) : '—'}
       </div>
       <p class="nudge-note">{t('nudge.remaining')}</p>
+
+      {parked ? (
+        <p class="park-confirm">{t('nudge.parked')}</p>
+      ) : (
+        <div class="park">
+          <p class="park-title">{t('nudge.whyTitle')}</p>
+          <div class="park-row">
+            {PARK_REASONS.map((r) => (
+              <button key={r} class="park-chip" onClick={() => void park(r)}>
+                {t(`nudge.reason.${r}`)}
+              </button>
+            ))}
+          </div>
+          <p class="park-hint">{t('nudge.parkHint')}</p>
+        </div>
+      )}
+
       <div class="nudge-actions">
         <button class="primary" onClick={backToWork}>
           {t('nudge.back')}
         </button>
         <button onClick={breakAndGo}>{t('nudge.enter')}</button>
-        <span class="nudge-break">{t('nudge.enterNote')}</span>
+        <span class="nudge-break">
+          {t('nudge.enterNote')}
+          {escapes > 0 ? ` ${t('nudge.escapeCount', { n: escapes + 1 })}` : ''}
+        </span>
       </div>
     </Shell>
   );
