@@ -31,6 +31,9 @@ export function createTimerState(
     endsAt: now + phaseMinutes(phase, settings) * MIN_MS,
     pomodoroCount,
     paused: false,
+    // A fresh phase starts credited as present — the user just acted.
+    presenceMs: 0,
+    presenceFrom: now,
   };
 }
 
@@ -82,10 +85,10 @@ export function isExpired(state: TimerState, now: number): boolean {
   return !state.paused && now >= state.endsAt;
 }
 
-/** Freeze the countdown. No-op if already paused. */
+/** Freeze the countdown. No-op if already paused. Paused time earns no presence. */
 export function pause(state: TimerState, now: number): TimerState {
   if (state.paused) return state;
-  return { ...state, paused: true, pausedAt: now };
+  return { ...presenceStop(state, now), paused: true, pausedAt: now };
 }
 
 /** Resume, shifting `endsAt` forward by the time spent paused. */
@@ -93,11 +96,50 @@ export function resume(state: TimerState, now: number): TimerState {
   if (!state.paused || state.pausedAt == null) return state;
   const pausedFor = now - state.pausedAt;
   return {
-    ...state,
+    ...presenceStart(state, now),
     paused: false,
     pausedAt: undefined,
+    autoPaused: undefined,
     endsAt: state.endsAt + pausedFor,
   };
+}
+
+/* ---- Presence (opt-in "honest sessions") ---- */
+
+/** Fraction of a focus phase the user must be actively present for it to count. */
+export const PRESENCE_THRESHOLD = 0.5;
+
+/** Begin crediting presence from `now` (user became active). No-op if already crediting. */
+export function presenceStart(state: TimerState, now: number): TimerState {
+  if (state.presenceFrom != null) return state;
+  return { ...state, presenceFrom: now };
+}
+
+/** Stop crediting at `now` (idle/locked/paused), folding the stretch into presenceMs. */
+export function presenceStop(state: TimerState, now: number): TimerState {
+  if (state.presenceFrom == null) return state;
+  const credited = Math.max(0, Math.min(now, state.endsAt) - state.presenceFrom);
+  return { ...state, presenceFrom: undefined, presenceMs: (state.presenceMs ?? 0) + credited };
+}
+
+/** Total confirmed presence up to `at` (pass `endsAt` for a completed phase). */
+export function presenceMsAt(state: TimerState, at: number): number {
+  const open =
+    state.presenceFrom != null
+      ? Math.max(0, Math.min(at, state.endsAt) - state.presenceFrom)
+      : 0;
+  return (state.presenceMs ?? 0) + open;
+}
+
+/**
+ * Did this phase meet the presence bar? Always true unless the user opted in.
+ * The threshold is deliberately generous: idleness is not proof of absence.
+ */
+export function meetsPresence(state: TimerState, settings: Settings, at: number): boolean {
+  if (!settings.presenceOptIn) return true;
+  const duration = phaseMinutes(state.phase, settings) * MIN_MS;
+  if (duration <= 0) return true;
+  return presenceMsAt(state, at) / duration >= PRESENCE_THRESHOLD;
 }
 
 /** `MM:SS` for a non-negative second count. */

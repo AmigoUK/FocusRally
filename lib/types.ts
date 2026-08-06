@@ -15,6 +15,12 @@ export interface TimerState {
   paused: boolean;
   /** epoch ms of pause, when paused */
   pausedAt?: number;
+  /** ms of confirmed active presence folded in so far (opt-in presence tracking) */
+  presenceMs?: number;
+  /** epoch ms when the current credited-active stretch began; unset while idle/paused */
+  presenceFrom?: number;
+  /** true when the pause was automatic (screen locked), so becoming active may resume it */
+  autoPaused?: boolean;
 }
 
 export interface Settings {
@@ -31,6 +37,12 @@ export interface Settings {
    * a self-chosen commitment device, never imposed.
    */
   escapeDelaySeconds: number;
+  /**
+   * Opt-in "honest sessions": pause on screen lock and record a pomodoro as
+   * counted only when active presence met a generous threshold. Off by default —
+   * idleness is not proof of absence (reading, thinking).
+   */
+  presenceOptIn: boolean;
   /** domains the user blocks during a focus session (bare hostnames, no scheme) */
   blocklist: string[];
   /** future-proofing for Phase 2 billing; unused in Phase 1 */

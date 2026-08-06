@@ -3,9 +3,13 @@ import {
   createTimerState,
   formatMMSS,
   isExpired,
+  meetsPresence,
   nextPhaseState,
   pause,
   phaseMinutes,
+  presenceMsAt,
+  presenceStart,
+  presenceStop,
   remainingMinutes,
   remainingSeconds,
   resume,
@@ -89,6 +93,52 @@ describe('pause / resume', () => {
     expect(resume(s, 5 * MIN)).toBe(s);
     const p = pause(s, 5 * MIN);
     expect(pause(p, 6 * MIN)).toBe(p);
+  });
+});
+
+describe('presence', () => {
+  const strict: Settings = { ...settings, presenceOptIn: true };
+
+  it('credits a fresh phase from its start and folds stretches on stop/start', () => {
+    let s = createTimerState('focus', 0, 0, settings, 'id');
+    s = presenceStop(s, 10 * MIN); // active 0-10
+    expect(presenceMsAt(s, 10 * MIN)).toBe(10 * MIN);
+    s = presenceStart(s, 15 * MIN); // idle 10-15, active again from 15
+    expect(presenceMsAt(s, 20 * MIN)).toBe(15 * MIN);
+  });
+
+  it('clamps an open stretch to endsAt and ignores double start/stop', () => {
+    let s = createTimerState('focus', 0, 0, settings, 'id');
+    expect(presenceStart(s, 5 * MIN)).toBe(s); // already crediting
+    expect(presenceMsAt(s, 99 * MIN)).toBe(25 * MIN); // clamped to the phase end
+    s = presenceStop(s, 25 * MIN);
+    expect(presenceStop(s, 30 * MIN)).toBe(s); // already stopped
+  });
+
+  it('earns no presence while paused', () => {
+    let s = createTimerState('focus', 0, 0, settings, 'id');
+    s = pause(s, 5 * MIN); // 5 min credited, then frozen
+    expect(presenceMsAt(s, 20 * MIN)).toBe(5 * MIN);
+    s = resume(s, 10 * MIN); // crediting resumes
+    expect(presenceMsAt(s, 15 * MIN)).toBe(10 * MIN);
+  });
+
+  it('meetsPresence is always true without the opt-in', () => {
+    let s = createTimerState('focus', 0, 0, settings, 'id');
+    s = presenceStop(s, 1 * MIN); // barely present
+    expect(meetsPresence(s, settings, s.endsAt)).toBe(true);
+  });
+
+  it('meetsPresence enforces the generous threshold when opted in', () => {
+    const full = createTimerState('focus', 0, 0, strict, 'id');
+    expect(meetsPresence(full, strict, full.endsAt)).toBe(true); // present throughout
+
+    let low = createTimerState('focus', 0, 0, strict, 'id');
+    low = presenceStop(low, 10 * MIN); // 10/25 < 50%
+    expect(meetsPresence(low, strict, low.endsAt)).toBe(false);
+
+    let ok = presenceStart(low, 15 * MIN); // + 15-25 → 20/25
+    expect(meetsPresence(ok, strict, ok.endsAt)).toBe(true);
   });
 });
 
