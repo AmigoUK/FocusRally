@@ -260,6 +260,8 @@ async function setBlocking(active: boolean): Promise<void> {
     settings.blocklist.map(async (entry) => ({
       domain: entry.domain,
       canRedirect: await hasHostAccess(entry.domain),
+      blockPaths: entry.blockPaths,
+      allowPaths: entry.allowPaths,
     })),
   );
 

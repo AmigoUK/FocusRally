@@ -86,6 +86,21 @@ export interface RuleInput {
   domain: string;
   /** true if we hold host access → emit a redirect-to-nudge rule; else a block rule */
   canRedirect: boolean;
+  /** block only these path prefixes; the rest of the domain stays reachable */
+  blockPaths?: string[];
+  /** path prefixes kept reachable via higher-priority allow rules */
+  allowPaths?: string[];
+}
+
+/**
+ * Regex for the domain's main-frame URLs, optionally scoped to a path prefix
+ * ('/watch' matches /watch, /watch?v=… and /watch/…; '/' matches only the
+ * homepage). Group 1 captures the whole URL for the redirect's `\1`.
+ */
+function urlRegex(domain: string, pathPrefix?: string): string {
+  const host = `https?://([a-z0-9-]+\\.)*${escapeForRegex(domain)}(:\\d+)?`;
+  if (pathPrefix == null) return `^(${host}(/.*)?)$`;
+  return `^(${host}${escapeForRegex(pathPrefix)}([/?#].*)?)$`;
 }
 
 /** Extension path portion of a full nudge URL, e.g. '/nudge.html'. */
@@ -114,31 +129,68 @@ export function buildBlockingRules(
   preserveTarget = true,
 ): chrome.declarativeNetRequest.Rule[] {
   const extensionPath = extensionPathOf(nudgeUrl);
-  return inputs.map((input, i) => {
-    const id = startId + i;
-    if (input.canRedirect) {
-      const esc = escapeForRegex(input.domain);
-      // Group 1 captures the whole original URL so the nudge can offer to return to it.
-      const regexFilter = `^(https?://([a-z0-9-]+\\.)*${esc}(:\\d+)?(/.*)?)$`;
-      const redirect: chrome.declarativeNetRequest.Redirect = preserveTarget
-        ? { regexSubstitution: `${nudgeUrl}?target=\\1` }
-        : { extensionPath };
-      return {
-        id,
-        priority: 1,
-        action: { type: 'redirect' as const, redirect },
-        condition: { regexFilter, resourceTypes: ['main_frame' as const] },
-      };
+  const rules: chrome.declarativeNetRequest.Rule[] = [];
+  let id = startId;
+
+  const redirect: chrome.declarativeNetRequest.Redirect = preserveTarget
+    ? { regexSubstitution: `${nudgeUrl}?target=\\1` }
+    : { extensionPath };
+
+  for (const input of inputs) {
+    // With blockPaths, only those surfaces are blocked; otherwise the whole domain.
+    const paths: (string | undefined)[] = input.blockPaths?.length
+      ? input.blockPaths
+      : [undefined];
+
+    for (const path of paths) {
+      if (input.canRedirect) {
+        rules.push({
+          id: id++,
+          priority: 1,
+          action: { type: 'redirect' as const, redirect },
+          condition: {
+            regexFilter: urlRegex(input.domain, path),
+            resourceTypes: ['main_frame' as const],
+          },
+        });
+      } else if (path != null) {
+        // Path-scoped block needs a regex; block actions need no host access.
+        rules.push({
+          id: id++,
+          priority: 1,
+          action: { type: 'block' as const },
+          condition: {
+            regexFilter: urlRegex(input.domain, path),
+            resourceTypes: ['main_frame' as const],
+          },
+        });
+      } else {
+        rules.push({
+          id: id++,
+          priority: 1,
+          action: { type: 'block' as const },
+          condition: {
+            // requestDomains matches the domain and all its subdomains.
+            requestDomains: [input.domain],
+            resourceTypes: ['main_frame' as const],
+          },
+        });
+      }
     }
-    return {
-      id,
-      priority: 1,
-      action: { type: 'block' as const },
-      condition: {
-        // requestDomains matches the domain and all its subdomains.
-        requestDomains: [input.domain],
-        resourceTypes: ['main_frame' as const],
-      },
-    };
-  });
+
+    // Allow rules outrank the block/redirect above, punching path-shaped holes.
+    for (const allow of input.allowPaths ?? []) {
+      rules.push({
+        id: id++,
+        priority: 2,
+        action: { type: 'allow' as const },
+        condition: {
+          regexFilter: urlRegex(input.domain, allow),
+          resourceTypes: ['main_frame' as const],
+        },
+      });
+    }
+  }
+
+  return rules;
 }

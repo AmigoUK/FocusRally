@@ -76,6 +76,71 @@ describe('buildBlockingRules', () => {
     expect(rules.map((r) => r.id)).toEqual([10, 11, 12]);
   });
 
+  it('punches allow holes with higher priority than the block', () => {
+    const rules = buildBlockingRules(
+      [{ domain: 'youtube.com', canRedirect: true, allowPaths: ['/watch'] }],
+      NUDGE,
+    );
+    expect(rules).toHaveLength(2);
+    const [block, allow] = rules;
+    expect(block.action.type).toBe('redirect');
+    expect(block.priority).toBe(1);
+    expect(allow.action.type).toBe('allow');
+    expect(allow.priority).toBe(2);
+    const re = new RegExp(allow.condition.regexFilter!);
+    expect(re.test('https://www.youtube.com/watch?v=abc')).toBe(true);
+    expect(re.test('https://www.youtube.com/watch/extra')).toBe(true);
+    expect(re.test('https://www.youtube.com/shorts/xyz')).toBe(false);
+    expect(re.test('https://www.youtube.com/watchparty')).toBe(false);
+  });
+
+  it('blocks only the listed path prefixes when blockPaths is set', () => {
+    const [rule] = buildBlockingRules(
+      [{ domain: 'x.com', canRedirect: true, blockPaths: ['/home'] }],
+      NUDGE,
+    );
+    const re = new RegExp(rule.condition.regexFilter!);
+    expect(rule.action.type).toBe('redirect');
+    expect(re.test('https://x.com/home')).toBe(true);
+    expect(re.test('https://x.com/home?f=1')).toBe(true);
+    expect(re.test('https://x.com/some_profile')).toBe(false);
+  });
+
+  it('a "/" block path matches the homepage only', () => {
+    const [rule] = buildBlockingRules(
+      [{ domain: 'youtube.com', canRedirect: true, blockPaths: ['/'] }],
+      NUDGE,
+    );
+    const re = new RegExp(rule.condition.regexFilter!);
+    expect(re.test('https://www.youtube.com/')).toBe(true);
+    expect(re.test('https://www.youtube.com/?app=desktop')).toBe(true);
+    expect(re.test('https://www.youtube.com/watch?v=abc')).toBe(false);
+  });
+
+  it('path-scoped blocks work without host access via a regex block rule', () => {
+    const [rule] = buildBlockingRules(
+      [{ domain: 'example.com', canRedirect: false, blockPaths: ['/feed'] }],
+      NUDGE,
+    );
+    expect(rule.action.type).toBe('block');
+    expect(rule.condition.requestDomains).toBeUndefined();
+    const re = new RegExp(rule.condition.regexFilter!);
+    expect(re.test('https://example.com/feed')).toBe(true);
+    expect(re.test('https://example.com/other')).toBe(false);
+  });
+
+  it('keeps ids sequential across multi-rule entries', () => {
+    const rules = buildBlockingRules(
+      [
+        { domain: 'youtube.com', canRedirect: true, blockPaths: ['/', '/shorts'], allowPaths: ['/watch'] },
+        { domain: 'b.com', canRedirect: false },
+      ],
+      NUDGE,
+      10,
+    );
+    expect(rules.map((r) => r.id)).toEqual([10, 11, 12, 13]);
+  });
+
   it("the redirect regex matches the domain's URLs and captures the whole URL", () => {
     const [rule] = buildBlockingRules([{ domain: 'facebook.com', canRedirect: true }], NUDGE);
     const re = new RegExp(rule.condition.regexFilter!);
