@@ -9,7 +9,19 @@ your browser.
 - **Blocker with a nudge, not a wall** — during a session, distracting sites are
   redirected to a local reminder screen showing the time left, with a deliberate
   "break the session and go anyway" escape hatch (that session then doesn't count).
-- **Local stats & streak** — a weekly chart and a daily streak, with 2 freezes/month.
+- **Intention capture** — one tap on the nudge screen names the impulse (boredom /
+  stuck / anxious / habit / info) and parks the temptation for your break, where
+  most urges quietly expire. An optional, self-configured delay makes the escape
+  hatch cost something — escalating with every escape that day.
+- **Path scalpel** — block distraction surfaces instead of whole sites: one-click
+  presets keep YouTube's `/watch` or a specific subreddit reachable while the
+  feeds stay blocked. Pure declarativeNetRequest; no content reading.
+- **Local stats & streak** — a weekly chart, a daily streak with a visible
+  2-freezes/month budget and a fresh-start nudge after a lapse, plus an opt-in
+  "honest sessions" presence check (`idle` permission) so a timer running in an
+  empty room doesn't count.
+- **"My week in focus" card** — a shareable 1080×1080 PNG summary rendered
+  entirely on-device; sharing it is your choice and your channel.
 - **Privacy-first** — no backend, no telemetry. See [PRIVACY.md](./PRIVACY.md).
 
 > Phase 1 (solo MVP). Team leagues, challenges and sync are separate later phases.

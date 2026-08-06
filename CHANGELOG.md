@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] — 2026-08-06
+
 ### Added
 - Phase 1 (solo MVP) scaffold: Pomodoro timer, distraction blocker with nudge
   screen, local stats and daily streak. Nothing leaves the browser.
@@ -33,6 +35,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   downloaded as PNG on demand. No network call is ever made — sharing it is the
   user's choice and channel.
 
+### Fixed
+- Presence honesty after auto-started phases: completePhase/catchUp now check
+  the real idle state, the presence bar is judged against the phase's frozen
+  planned length, and an uncounted session shows a visible note in the popup.
+- Parking a temptation cancels a pending escape countdown; a stale nudge tab
+  can no longer tally an escape or kill a queued break after the phase ended.
+- Settings synced to a device running an older version keep a legacy string[]
+  blocklist; toggling a path preset mid-session rebuilds blocking rules
+  immediately; a month rollover no longer resurrects a lapsed streak.
+- Polish plural forms on the weekly card; documentation of the `idle`
+  permission and locally-stored parked URLs in the privacy policy and store
+  listing; the path-scalpel hint documents the SPA navigation limitation.
+
 ## [0.0.1] — 2026-07-28
 
 ### Added
@@ -40,5 +55,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   conventions (shared `ui.css`, typed message layer, storage-area discipline,
   credit footer, version badge).
 
-[Unreleased]: https://github.com/AmigoUK/FocusRally/compare/v0.0.1...HEAD
+[Unreleased]: https://github.com/AmigoUK/FocusRally/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/AmigoUK/FocusRally/compare/v0.0.1...v0.1.0
 [0.0.1]: https://github.com/AmigoUK/FocusRally/releases/tag/v0.0.1

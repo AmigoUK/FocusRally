@@ -3,7 +3,7 @@
   "description": "Focus timer + distraction blocker for Chrome. Pomodoro sessions, a gentle nudge instead of a hard wall, daily streaks — all local, nothing leaves your browser.",
   "license": "MIT",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "wxt",
