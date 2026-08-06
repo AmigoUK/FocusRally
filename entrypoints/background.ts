@@ -12,14 +12,19 @@ import {
 } from '@/lib/timer';
 import {
   addSessionRecord,
+  loadEscapes,
+  loadParked,
   loadSettings,
   loadStreak,
   loadTimer,
   newId,
+  saveEscapes,
+  saveParked,
   saveStreak,
   saveTimer,
 } from '@/lib/storage';
 import { buildBlockingRules, toMatchPattern } from '@/lib/blocklist';
+import { expireOld, parkTemptation, recordEscape } from '@/lib/parking';
 import { recordCompletion } from '@/lib/streak';
 import { dayKeyFromEpoch } from '@/lib/dates';
 
@@ -68,13 +73,34 @@ async function handleMessage(message: BackgroundMessage): Promise<TimerState | n
     case 'session:resume':
       return mutate((s) => (s ? resume(s, Date.now()) : s));
     case 'session:stop':
-    case 'nudge:break':
       return stopSession();
+    case 'nudge:break':
+      return escapeAndStop();
+    case 'nudge:park':
+      return parkFromNudge(message.reason, message.targetUrl);
     case 'session:skip':
       return skipPhase();
     case 'timer:query':
       return loadTimer();
   }
+}
+
+/** "Break & go anyway": tally the escape, then stop so the session doesn't count. */
+async function escapeAndStop(): Promise<null> {
+  const escapes = await loadEscapes();
+  await saveEscapes(recordEscape(escapes, dayKeyFromEpoch(Date.now())));
+  return stopSession();
+}
+
+/** Park the temptation for the break; the session keeps running untouched. */
+async function parkFromNudge(
+  reason: Extract<BackgroundMessage, { type: 'nudge:park' }>['reason'],
+  targetUrl?: string,
+): Promise<TimerState | null> {
+  const now = Date.now();
+  const list = expireOld(await loadParked(), now);
+  await saveParked(parkTemptation(list, { id: newId(), reason, targetUrl, parkedAt: now }));
+  return loadTimer();
 }
 
 /** Apply a pure transform to the stored timer, then reconcile side effects. */

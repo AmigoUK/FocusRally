@@ -1,11 +1,21 @@
-import type { Settings, SessionRecord, StreakState, TimerState } from './types';
+import type {
+  EscapeCounter,
+  ParkedTemptation,
+  Settings,
+  SessionRecord,
+  StreakState,
+  TimerState,
+} from './types';
 import { DEFAULT_BLOCKLIST } from './blocklist';
+import { defaultEscapes } from './parking';
 import { defaultStreak } from './streak';
 
 const SETTINGS_KEY = 'settings';
 const HISTORY_KEY = 'history';
 const STREAK_KEY = 'streak';
 const TIMER_KEY = 'timer';
+const PARKED_KEY = 'parked';
+const ESCAPES_KEY = 'escapes';
 
 /** Keep history bounded — enough for the weekly chart with generous headroom. */
 const HISTORY_LIMIT = 1000;
@@ -68,6 +78,24 @@ export async function saveTimer(state: TimerState | null): Promise<void> {
   } else {
     await chrome.storage.session.set({ [TIMER_KEY]: state });
   }
+}
+
+export async function loadParked(): Promise<ParkedTemptation[]> {
+  const stored = await chrome.storage.local.get(PARKED_KEY);
+  return (stored[PARKED_KEY] as ParkedTemptation[] | undefined) ?? [];
+}
+
+export async function saveParked(list: ParkedTemptation[]): Promise<void> {
+  await chrome.storage.local.set({ [PARKED_KEY]: list });
+}
+
+export async function loadEscapes(): Promise<EscapeCounter> {
+  const stored = await chrome.storage.local.get(ESCAPES_KEY);
+  return (stored[ESCAPES_KEY] as EscapeCounter | undefined) ?? defaultEscapes();
+}
+
+export async function saveEscapes(counter: EscapeCounter): Promise<void> {
+  await chrome.storage.local.set({ [ESCAPES_KEY]: counter });
 }
 
 export function newId(): string {
