@@ -4,6 +4,7 @@ import {
   DEFAULT_BLOCKLIST,
   migrateBlocklist,
   normalizeDomain,
+  PATH_PRESETS,
   toMatchPattern,
 } from '../lib/blocklist';
 
@@ -186,5 +187,26 @@ describe('DEFAULT_BLOCKLIST', () => {
     for (const d of ['facebook.com', 'instagram.com', 'youtube.com', 'reddit.com']) {
       expect(DEFAULT_BLOCKLIST).toContain(d);
     }
+  });
+});
+
+describe('PATH_PRESETS', () => {
+  it('targets curated domains only and uses well-formed paths', () => {
+    for (const preset of PATH_PRESETS) {
+      expect(DEFAULT_BLOCKLIST).toContain(preset.domain);
+      for (const p of [...(preset.blockPaths ?? []), ...(preset.allowPaths ?? [])]) {
+        expect(p.startsWith('/')).toBe(true);
+      }
+      expect((preset.blockPaths ?? []).length + (preset.allowPaths ?? []).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('survives a migrateBlocklist round-trip unchanged', () => {
+    const entries = PATH_PRESETS.map(({ domain, blockPaths, allowPaths }) => ({
+      domain,
+      ...(blockPaths ? { blockPaths } : {}),
+      ...(allowPaths ? { allowPaths } : {}),
+    }));
+    expect(migrateBlocklist(entries)).toEqual(entries);
   });
 });

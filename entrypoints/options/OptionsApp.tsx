@@ -1,9 +1,26 @@
 import { useEffect, useState } from 'preact/hooks';
 import { AppFooter } from '@/components/AppFooter';
 import { useT, type Language } from '@/lib/i18n';
-import type { Settings } from '@/lib/types';
+import type { BlockEntry, Settings } from '@/lib/types';
 import { defaultSettings, loadSettings, saveSettings } from '@/lib/storage';
-import { DEFAULT_BLOCKLIST, normalizeDomain, toMatchPattern } from '@/lib/blocklist';
+import {
+  DEFAULT_BLOCKLIST,
+  normalizeDomain,
+  PATH_PRESETS,
+  toMatchPattern,
+  type PathPreset,
+} from '@/lib/blocklist';
+
+const samePaths = (a?: string[], b?: string[]) =>
+  JSON.stringify(a ?? []) === JSON.stringify(b ?? []);
+
+/** Is this entry currently shaped exactly like the preset? */
+function presetActive(entry: BlockEntry, preset: PathPreset): boolean {
+  return (
+    samePaths(entry.blockPaths, preset.blockPaths) &&
+    samePaths(entry.allowPaths, preset.allowPaths)
+  );
+}
 
 export function OptionsApp() {
   const { t, lang, setLang } = useT();
@@ -62,7 +79,25 @@ export function OptionsApp() {
     setDraft('');
   }
 
+  /** Toggle a curated path preset on/off for a listed domain. */
+  function togglePreset(preset: PathPreset) {
+    void patch({
+      blocklist: settings.blocklist.map((e) => {
+        if (e.domain !== preset.domain) return e;
+        if (presetActive(e, preset)) return { domain: e.domain }; // back to full block
+        return {
+          domain: e.domain,
+          ...(preset.blockPaths ? { blockPaths: preset.blockPaths } : {}),
+          ...(preset.allowPaths ? { allowPaths: preset.allowPaths } : {}),
+        };
+      }),
+    });
+  }
+
   const availableDefaults = DEFAULT_BLOCKLIST.filter((d) => !hasDomain(d));
+  const scalpel = settings.blocklist
+    .map((entry) => ({ entry, preset: PATH_PRESETS.find((p) => p.domain === entry.domain) }))
+    .filter((x): x is { entry: BlockEntry; preset: PathPreset } => !!x.preset);
 
   return (
     <div class="page">
@@ -198,6 +233,22 @@ export function OptionsApp() {
           <p class="hint" style={{ marginTop: '10px' }}>
             {t('options.customPermNote')}
           </p>
+          {scalpel.length > 0 && (
+            <>
+              <h2>{t('options.scalpel')}</h2>
+              <p class="hint">{t('options.scalpelHint')}</p>
+              {scalpel.map(({ entry, preset }) => (
+                <label class="toggle" key={preset.id}>
+                  <input
+                    type="checkbox"
+                    checked={presetActive(entry, preset)}
+                    onChange={() => togglePreset(preset)}
+                  />
+                  {t(`preset.${preset.id}`)}
+                </label>
+              ))}
+            </>
+          )}
         </div>
 
         <div class="card">

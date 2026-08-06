@@ -23,6 +23,30 @@ export const DEFAULT_BLOCKLIST: string[] = [
   'linkedin.com',
 ];
 
+/** A curated "scalpel" preset: block the distraction surfaces, let work through. */
+export interface PathPreset {
+  /** i18n key suffix (preset.<id>) describing the effect */
+  id: string;
+  domain: string;
+  blockPaths?: string[];
+  allowPaths?: string[];
+}
+
+/**
+ * Sensible per-domain path surgery users can toggle in options instead of
+ * writing patterns by hand. Kept small; URL structures age, so every preset
+ * must earn its maintenance cost.
+ */
+export const PATH_PRESETS: PathPreset[] = [
+  // Whole domain blocked, but videos and search pass — tutorials keep working.
+  { id: 'youtube-work', domain: 'youtube.com', allowPaths: ['/watch', '/results'] },
+  // Only the algorithmic surfaces are blocked; profiles stay reachable.
+  { id: 'x-home', domain: 'x.com', blockPaths: ['/home', '/explore'] },
+  { id: 'twitter-home', domain: 'twitter.com', blockPaths: ['/home', '/explore'] },
+  { id: 'reddit-frontpage', domain: 'reddit.com', blockPaths: ['/', '/r/all', '/r/popular'] },
+  { id: 'linkedin-feed', domain: 'linkedin.com', blockPaths: ['/feed'] },
+];
+
 function cleanPaths(paths: unknown): string[] | undefined {
   if (!Array.isArray(paths)) return undefined;
   const out = paths.filter((p): p is string => typeof p === 'string' && p.startsWith('/'));
