@@ -23,6 +23,25 @@ export interface TimerState {
   autoPaused?: boolean;
 }
 
+/**
+ * One blocklist entry: a bare hostname plus optional path-level rules, so the
+ * blocker can cut distraction surfaces out of a site instead of axing all of it.
+ */
+export interface BlockEntry {
+  /** bare hostname, no scheme (e.g. 'youtube.com') */
+  domain: string;
+  /**
+   * When set, only these path prefixes are blocked (e.g. ['/shorts']) and the
+   * rest of the domain stays reachable. Absent = the whole domain is blocked.
+   */
+  blockPaths?: string[];
+  /**
+   * Path prefixes that stay reachable during focus (e.g. ['/watch']) — emitted
+   * as higher-priority allow rules punching holes in the block.
+   */
+  allowPaths?: string[];
+}
+
 export interface Settings {
   focusMinutes: number;
   shortBreakMinutes: number;
@@ -43,8 +62,8 @@ export interface Settings {
    * idleness is not proof of absence (reading, thinking).
    */
   presenceOptIn: boolean;
-  /** domains the user blocks during a focus session (bare hostnames, no scheme) */
-  blocklist: string[];
+  /** sites blocked during a focus session, with optional path-level surgery */
+  blocklist: BlockEntry[];
   /** future-proofing for Phase 2 billing; unused in Phase 1 */
   plan: 'free';
 }

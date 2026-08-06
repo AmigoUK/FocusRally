@@ -257,9 +257,9 @@ async function setBlocking(active: boolean): Promise<void> {
   const settings = await loadSettings();
   const nudgeUrl = chrome.runtime.getURL('/nudge.html');
   const inputs = await Promise.all(
-    settings.blocklist.map(async (domain) => ({
-      domain,
-      canRedirect: await hasHostAccess(domain),
+    settings.blocklist.map(async (entry) => ({
+      domain: entry.domain,
+      canRedirect: await hasHostAccess(entry.domain),
     })),
   );
 

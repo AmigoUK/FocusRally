@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildBlockingRules,
   DEFAULT_BLOCKLIST,
+  migrateBlocklist,
   normalizeDomain,
   toMatchPattern,
 } from '../lib/blocklist';
@@ -83,6 +84,35 @@ describe('buildBlockingRules', () => {
     expect(m).not.toBeNull();
     expect(m![1]).toBe(url); // group 1 = full URL, used by regexSubstitution \1
     expect(re.test('https://notfacebook.com.evil.com/')).toBe(false);
+  });
+});
+
+describe('migrateBlocklist', () => {
+  it('lifts the legacy string[] shape into entries', () => {
+    expect(migrateBlocklist(['facebook.com', 'reddit.com'])).toEqual([
+      { domain: 'facebook.com' },
+      { domain: 'reddit.com' },
+    ]);
+  });
+
+  it('passes through entries, keeping only valid path lists', () => {
+    const out = migrateBlocklist([
+      { domain: 'youtube.com', allowPaths: ['/watch'], blockPaths: [] },
+      { domain: 'x.com', blockPaths: ['/home', 42, 'no-slash'] },
+    ]);
+    expect(out).toEqual([
+      { domain: 'youtube.com', allowPaths: ['/watch'] },
+      { domain: 'x.com', blockPaths: ['/home'] },
+    ]);
+  });
+
+  it('drops garbage items and falls back to defaults for non-arrays', () => {
+    expect(migrateBlocklist([null, 42, {}, { domain: 'a.com' }])).toEqual([
+      { domain: 'a.com' },
+    ]);
+    expect(migrateBlocklist(undefined)).toEqual(
+      DEFAULT_BLOCKLIST.map((domain) => ({ domain })),
+    );
   });
 });
 

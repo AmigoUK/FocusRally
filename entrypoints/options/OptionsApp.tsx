@@ -30,14 +30,16 @@ export function OptionsApp() {
     return Math.min(max, Math.max(min, n));
   }
 
+  const hasDomain = (domain: string) => settings.blocklist.some((e) => e.domain === domain);
+
   function removeDomain(domain: string) {
-    void patch({ blocklist: settings.blocklist.filter((d) => d !== domain) });
+    void patch({ blocklist: settings.blocklist.filter((e) => e.domain !== domain) });
   }
 
   /** Add a curated default (host access already granted at install). */
   function addDefault(domain: string) {
-    if (settings.blocklist.includes(domain)) return;
-    void patch({ blocklist: [...settings.blocklist, domain] });
+    if (hasDomain(domain)) return;
+    void patch({ blocklist: [...settings.blocklist, { domain }] });
   }
 
   /** Add a custom domain, asking for one-time host access so we can show the nudge. */
@@ -48,19 +50,19 @@ export function OptionsApp() {
       setError(draft.trim() ? 'invalid' : '');
       return;
     }
-    if (!settings.blocklist.includes(domain)) {
+    if (!hasDomain(domain)) {
       try {
         // Best-effort: if declined, the site is still blocked (native block page).
         await chrome.permissions.request({ origins: [toMatchPattern(domain)] });
       } catch {
         /* ignore — blocking still works without redirect access */
       }
-      await patch({ blocklist: [...settings.blocklist, domain] });
+      await patch({ blocklist: [...settings.blocklist, { domain }] });
     }
     setDraft('');
   }
 
-  const availableDefaults = DEFAULT_BLOCKLIST.filter((d) => !settings.blocklist.includes(d));
+  const availableDefaults = DEFAULT_BLOCKLIST.filter((d) => !hasDomain(d));
 
   return (
     <div class="page">
@@ -158,10 +160,10 @@ export function OptionsApp() {
           <h2>{t('options.blocklist')}</h2>
           <p class="hint">{t('options.blocklistHint')}</p>
           <div class="chip-grid">
-            {settings.blocklist.map((d) => (
-              <span class="chip selected" key={d}>
-                {d}
-                <span class="remove" role="button" onClick={() => removeDomain(d)}>
+            {settings.blocklist.map((e) => (
+              <span class="chip selected" key={e.domain}>
+                {e.domain}
+                <span class="remove" role="button" onClick={() => removeDomain(e.domain)}>
                   ×
                 </span>
               </span>

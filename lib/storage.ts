@@ -6,7 +6,7 @@ import type {
   StreakState,
   TimerState,
 } from './types';
-import { DEFAULT_BLOCKLIST } from './blocklist';
+import { DEFAULT_BLOCKLIST, migrateBlocklist } from './blocklist';
 import { defaultEscapes } from './parking';
 import { defaultStreak } from './streak';
 
@@ -29,7 +29,7 @@ export function defaultSettings(): Settings {
     autoStartNext: false,
     escapeDelaySeconds: 0,
     presenceOptIn: false,
-    blocklist: [...DEFAULT_BLOCKLIST],
+    blocklist: DEFAULT_BLOCKLIST.map((domain) => ({ domain })),
     plan: 'free',
   };
 }
@@ -40,7 +40,8 @@ export async function loadSettings(): Promise<Settings> {
   if (!settings) return defaultSettings();
   // Deep-merge over defaults so fields added in later versions are forward-compatible.
   const merged = { ...defaultSettings(), ...settings };
-  if (!Array.isArray(merged.blocklist)) merged.blocklist = [...DEFAULT_BLOCKLIST];
+  // Accepts the legacy string[] blocklist shape from pre-path-rules installs.
+  merged.blocklist = migrateBlocklist(merged.blocklist);
   return merged;
 }
 

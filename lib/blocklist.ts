@@ -9,6 +9,8 @@
  *    fallback for custom domains the user hasn't granted host access to.
  */
 
+import type { BlockEntry } from './types';
+
 /** Curated default blocklist (bare hostnames). Mirrors wxt.config host_permissions. */
 export const DEFAULT_BLOCKLIST: string[] = [
   'facebook.com',
@@ -20,6 +22,36 @@ export const DEFAULT_BLOCKLIST: string[] = [
   'reddit.com',
   'linkedin.com',
 ];
+
+function cleanPaths(paths: unknown): string[] | undefined {
+  if (!Array.isArray(paths)) return undefined;
+  const out = paths.filter((p): p is string => typeof p === 'string' && p.startsWith('/'));
+  return out.length ? out : undefined;
+}
+
+/**
+ * Normalise a stored blocklist into BlockEntry[]. Accepts the legacy string[]
+ * shape (pre-path-rules installs) and drops anything unrecognisable.
+ */
+export function migrateBlocklist(raw: unknown): BlockEntry[] {
+  if (!Array.isArray(raw)) return DEFAULT_BLOCKLIST.map((domain) => ({ domain }));
+  const out: BlockEntry[] = [];
+  for (const item of raw) {
+    if (typeof item === 'string') {
+      out.push({ domain: item });
+    } else if (item && typeof item === 'object' && typeof (item as BlockEntry).domain === 'string') {
+      const e = item as BlockEntry;
+      const blockPaths = cleanPaths(e.blockPaths);
+      const allowPaths = cleanPaths(e.allowPaths);
+      out.push({
+        domain: e.domain,
+        ...(blockPaths ? { blockPaths } : {}),
+        ...(allowPaths ? { allowPaths } : {}),
+      });
+    }
+  }
+  return out;
+}
 
 /**
  * Normalise arbitrary user input into a bare hostname, or null if it can't be one.
