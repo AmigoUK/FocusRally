@@ -19,6 +19,15 @@
 
   "popup.parkedTitle": "Zaparkowane pokusy",
   "popup.parkedAgo": "{m} min temu",
+  "popup.card": "Twój tydzień",
+  "popup.cardDownload": "Pobierz PNG",
+  "popup.cardClose": "Zamknij",
+
+  "card.title": "Mój tydzień w skupieniu",
+  "card.sessions": "sesji skupienia w tym tygodniu",
+  "card.streakLabel": "dni passy",
+  "card.totalLabel": "sesji łącznie",
+  "card.milestone": "Kamień milowy: {n} dni!",
 
   "stats.week": "Ten tydzień",
   "stats.today": "Dziś",

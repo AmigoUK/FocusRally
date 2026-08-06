@@ -22,6 +22,7 @@ import { defaultStreak, effectiveCurrent, freezesRemaining, hasLapsed } from '@/
 import { expireOld, minutesParked, unpark } from '@/lib/parking';
 import { totalAll, totalToday, weekStats } from '@/lib/stats';
 import { localDayKey } from '@/lib/dates';
+import { CARD_HEIGHT, CARD_WIDTH, cardModel, renderCard } from '@/lib/card';
 
 /** Bare hostname for display, or '' when the URL is unparsable. */
 function hostOf(url: string): string {
@@ -62,6 +63,37 @@ export function PopupApp() {
   async function openParked(p: ParkedTemptation) {
     if (p.targetUrl) void chrome.tabs.create({ url: p.targetUrl });
     await dismissParked(p.id);
+  }
+
+  const [cardUrl, setCardUrl] = useState<string | null>(null);
+
+  /** Render the shareable week card fully on-device and preview it. */
+  function makeCard() {
+    const model = cardModel(history, streak, todayKey);
+    const fmt = new Intl.DateTimeFormat(lang, { weekday: 'narrow' });
+    const strings = {
+      appName: t('app.name'),
+      title: t('card.title'),
+      sessions: t('card.sessions'),
+      streakLabel: t('card.streakLabel'),
+      totalLabel: t('card.totalLabel'),
+      milestone: t('card.milestone', { n: model.milestone ?? 0 }),
+      dayLabels: model.week.map((d) => fmt.format(new Date(`${d.day}T12:00:00`))),
+    };
+    const canvas = document.createElement('canvas');
+    canvas.width = CARD_WIDTH;
+    canvas.height = CARD_HEIGHT;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    renderCard(ctx, model, strings);
+    canvas.toBlob((blob) => {
+      if (blob) setCardUrl(URL.createObjectURL(blob));
+    }, 'image/png');
+  }
+
+  function closeCard() {
+    if (cardUrl) URL.revokeObjectURL(cardUrl);
+    setCardUrl(null);
   }
 
   async function send(type: BackgroundMessage['type']) {
@@ -182,10 +214,23 @@ export function PopupApp() {
       </div>
 
       <div class="popup-links">
+        <a onClick={makeCard}>{t('popup.card')}</a>
         <a onClick={() => chrome.tabs.create({ url: chrome.runtime.getURL('/options.html') })}>
           {t('popup.settings')}
         </a>
       </div>
+
+      {cardUrl && (
+        <div class="card-overlay">
+          <img class="card-preview" src={cardUrl} alt={t('card.title')} />
+          <div class="card-actions">
+            <a class="button" href={cardUrl} download={`focusrally-week-${todayKey}.png`}>
+              {t('popup.cardDownload')}
+            </a>
+            <button onClick={closeCard}>{t('popup.cardClose')}</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

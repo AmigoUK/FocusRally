@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   only the algorithmic surfaces (x.com/home). Curated one-click presets for
   YouTube, X/Twitter, Reddit and LinkedIn in options; still no content reading,
   no new permissions.
+- "My week in focus": a shareable 1080×1080 summary card (week chart, streak,
+  totals, milestone flourishes) rendered entirely on-device onto a canvas and
+  downloaded as PNG on demand. No network call is ever made — sharing it is the
+  user's choice and channel.
 
 ## [0.0.1] — 2026-07-28
 

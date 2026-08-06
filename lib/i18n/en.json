@@ -19,6 +19,15 @@
 
   "popup.parkedTitle": "Parked temptations",
   "popup.parkedAgo": "{m} min ago",
+  "popup.card": "Your week",
+  "popup.cardDownload": "Download PNG",
+  "popup.cardClose": "Close",
+
+  "card.title": "My week in focus",
+  "card.sessions": "focus sessions this week",
+  "card.streakLabel": "day streak",
+  "card.totalLabel": "sessions all-time",
+  "card.milestone": "{n}-day milestone!",
 
   "stats.week": "This week",
   "stats.today": "Today",

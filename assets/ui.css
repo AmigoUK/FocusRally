@@ -333,6 +333,46 @@ label {
   color: var(--muted);
 }
 
+/* Shareable week card: on-device preview + download. */
+.card-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.97);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  z-index: 10;
+}
+
+.card-preview {
+  max-width: 100%;
+  max-height: 72vh;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.card-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.card-actions a.button {
+  background: var(--accent);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 7px 12px;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.card-actions a.button:hover {
+  background: var(--accent-hover);
+}
+
 /* Parked temptations, shown only during a break. */
 .parked-list {
   list-style: none;
